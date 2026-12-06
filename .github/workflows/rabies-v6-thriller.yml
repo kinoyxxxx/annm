@@ -1,0 +1,62 @@
+name: rabies-v6-thriller
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        required: true
+        default: rabies-v6-preview1
+permissions:
+  contents: write
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ inputs.release_tag }}" --title "Rabies V6 preview render" --notes "18 key stills + Babak 1 preview frames" || true
+  stills:
+    needs: prepare
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        shot: [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow numpy
+      - name: Render still
+        run: python3 videos/rabies-v6-thriller/visual/build_visual.py still-one ${{ matrix.shot }}
+      - name: Upload still
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(printf '%02d' ${{ matrix.shot }})
+          gh release upload "${{ inputs.release_tag }}" "videos/rabies-v6-thriller/visual/stills/S${n}.png" --clobber
+  preview:
+    needs: prepare
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shot: [1,2,3,4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow numpy
+      - name: Render preview shot frames
+        run: python3 videos/rabies-v6-thriller/visual/build_visual.py preview-shot ${{ matrix.shot }}
+      - name: Upload preview frames
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tar -czf preview-shot-${{ matrix.shot }}.tar.gz -C videos/rabies-v6-thriller/visual preview-frames
+          gh release upload "${{ inputs.release_tag }}" preview-shot-${{ matrix.shot }}.tar.gz --clobber
