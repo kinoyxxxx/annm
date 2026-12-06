@@ -38,6 +38,23 @@ def kelvin_rgb(k):
             return tuple(x + (y - x) * t for x, y in zip(table[a], table[b]))
 
 
+
+def _alpha_mode(m, clip=False):
+    """Eevee klasik: blend/shadow method. EEVEE Next 4.2+: surface_render_method
+    + transparent shadow (tanpa ini alpha plane jadi magenta opaque)."""
+    if bpy.app.version >= (4, 2, 0):
+        try:
+            m.surface_render_method = "BLENDED"
+        except Exception:
+            pass
+        try:
+            m.use_transparent_shadow = True
+        except Exception:
+            pass
+    else:
+        m.blend_method = "CLIP" if clip else "BLEND"
+        m.shadow_method = "CLIP"
+
 def mat(name, color, roughness=0.7, metallic=0.0, emission=None,
         emission_strength=1.0, alpha=1.0):
     if name in _M:
@@ -53,8 +70,7 @@ def mat(name, color, roughness=0.7, metallic=0.0, emission=None,
         b.inputs["Emission Strength"].default_value = emission_strength
     if alpha < 1.0:
         b.inputs["Alpha"].default_value = alpha
-        m.blend_method = "BLEND"
-        m.shadow_method = "CLIP"
+        _alpha_mode(m)
     _M[name] = m
     return m
 
@@ -266,8 +282,7 @@ def glass_mat(name="V7_Glass", ior=1.51, roughness=0.03, tint="#FFFFFF"):
     nt.links.new(transp.outputs["BSDF"], mix.inputs[1])
     nt.links.new(glass.outputs["BSDF"], mix.inputs[2])
     nt.links.new(mix.outputs["Shader"], out.inputs["Surface"])
-    m.blend_method = "BLEND"
-    m.shadow_method = "CLIP"
+    _alpha_mode(m)
     try:
         m.use_screen_refraction = True
     except Exception:
@@ -299,12 +314,11 @@ def image_mat(name, path, emission_strength=0.0, alpha_clip=False,
         nt.links.new(tex.outputs["Color"], b.inputs["Emission Color"])
     nt.links.new(tex.outputs["Alpha"], b.inputs["Alpha"])
     if alpha_clip:
-        m.blend_method = "CLIP"
-        m.shadow_method = "CLIP"
-        m.alpha_threshold = 0.5
+        _alpha_mode(m, clip=True)
+        if bpy.app.version < (4, 2, 0):
+            m.alpha_threshold = 0.5
     else:
-        m.blend_method = "BLEND"
-        m.shadow_method = "CLIP"
+        _alpha_mode(m)
     return m
 
 
@@ -793,8 +807,7 @@ def nerve_tunnel(name="NerveTunnel", loc=(0, 0, 0), length=1.9, radius=0.16,
         b.inputs["Emission Color"].default_value = srgb("#00F5D4")
         b.inputs["Emission Strength"].default_value = 0.45
         b.inputs["Alpha"].default_value = 0.38
-        m.blend_method = "BLEND"
-        m.shadow_method = "CLIP"
+        _alpha_mode(m)
         try:
             m.use_screen_refraction = True
         except Exception:
