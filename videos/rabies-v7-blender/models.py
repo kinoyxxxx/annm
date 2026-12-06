@@ -52,7 +52,7 @@ def mat(name, color, roughness=0.55, metallic=0.0, emission=None,
         bsdf.inputs["Alpha"].default_value = alpha
         if bpy.app.version >= (4, 2, 0):
             try:
-                m.surface_render_method = "BLENDED"
+                m.surface_render_method = "DITHERED"
                 m.use_transparent_shadow = True
             except Exception:
                 pass
