@@ -1,0 +1,74 @@
+name: rabies-v7-g3
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        required: true
+        default: rabies-v7-g3-1
+      samples:
+        required: true
+        default: "16"
+      probe:
+        required: true
+        default: "0"
+permissions:
+  contents: write
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ inputs.release_tag }}" --title "Rabies V7 Gerbang 3 motion test" --notes "S01-S02 + S13 frames" || true
+  render:
+    needs: prepare
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 9
+      matrix:
+        chunk:
+          - {name: s01a, shot: 1, f0: 0, f1: 54}
+          - {name: s01b, shot: 1, f0: 55, f1: 109}
+          - {name: s01c, shot: 1, f0: 110, f1: 164}
+          - {name: s02a, shot: 2, f0: 165, f1: 232}
+          - {name: s02b, shot: 2, f0: 233, f1: 299}
+          - {name: s13a, shot: 13, f0: 2010, f1: 2076}
+          - {name: s13b, shot: 13, f0: 2077, f1: 2143}
+          - {name: s13c, shot: 13, f0: 2144, f1: 2210}
+          - {name: s13d, shot: 13, f0: 2211, f1: 2279}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install deps + Blender 4.2
+        run: |
+          pip install -q pillow
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libegl1-mesa ffmpeg > /dev/null
+          curl -sL -o /tmp/blender.tar.xz https://download.blender.org/release/Blender4.2/blender-4.2.9-linux-x64.tar.xz
+          mkdir -p /tmp/blender && tar -xJf /tmp/blender.tar.xz -C /tmp/blender --strip-components=1
+          /tmp/blender/blender --version | head -1
+      - name: Generate sprites
+        working-directory: videos/rabies-v7-blender
+        run: |
+          python3 gen_assets.py sprites ${{ matrix.chunk.shot }} $(python3 -c "import timeline;print(timeline.SHOTS[${{ matrix.chunk.shot }}][0])") $(python3 -c "import timeline;print(timeline.SHOTS[${{ matrix.chunk.shot }}][1])")
+      - name: Render chunk
+        working-directory: videos/rabies-v7-blender
+        run: |
+          F1=${{ matrix.chunk.f1 }}
+          if [ "${{ inputs.probe }}" = "1" ]; then F1=$(( ${{ matrix.chunk.f0 }} + 5 )); fi
+          echo "chunk ${{ matrix.chunk.name }} shot ${{ matrix.chunk.shot }} F${{ matrix.chunk.f0 }}-$F1 samples ${{ inputs.samples }}"
+          time xvfb-run -a /tmp/blender/blender -b --python scene_v7.py -- frames ${{ matrix.chunk.shot }} ${{ matrix.chunk.f0 }} $F1 frames-${{ matrix.chunk.name }} ${{ inputs.samples }} 2>&1 | tail -3
+          ls frames-${{ matrix.chunk.name }} | wc -l
+      - name: Encode + upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: videos/rabies-v7-blender
+        run: |
+          ffmpeg -y -v error -framerate 30 -pattern_type glob -i 'frames-${{ matrix.chunk.name }}/F*.png' -c:v libx264 -preset medium -crf 16 -pix_fmt yuv420p -r 30 chunk-${{ matrix.chunk.name }}.mp4
+          ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames,width,height -of csv=p=0 chunk-${{ matrix.chunk.name }}.mp4
+          gh release upload "${{ inputs.release_tag }}" chunk-${{ matrix.chunk.name }}.mp4 --clobber
