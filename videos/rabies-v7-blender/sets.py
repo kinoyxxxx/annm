@@ -44,7 +44,7 @@ def _alpha_mode(m, clip=False):
     + transparent shadow (tanpa ini alpha plane jadi magenta opaque)."""
     if bpy.app.version >= (4, 2, 0):
         try:
-            m.surface_render_method = "BLENDED"
+            m.surface_render_method = "DITHERED"
         except Exception:
             pass
         try:
