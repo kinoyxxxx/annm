@@ -1,0 +1,46 @@
+name: rabies-v6-full
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        required: true
+        default: rabies-v6-full1
+permissions:
+  contents: write
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ inputs.release_tag }}" --title "Rabies V6 full render S05-S18" --notes "14 shot segments 2748 frames" || true
+  render:
+    needs: prepare
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        shot: [5,6,7,8,9,10,11,12,13,14,15,16,17,18]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow numpy
+      - name: Render shot frames
+        run: python3 videos/rabies-v6-thriller/visual/build_visual.py full-shot ${{ matrix.shot }}
+      - name: Encode segment
+        run: |
+          n=$(printf '%02d' ${{ matrix.shot }})
+          ls videos/rabies-v6-thriller/visual/full-frames | wc -l
+          ffmpeg -y -v error -framerate 30 -pattern_type glob -i 'videos/rabies-v6-thriller/visual/full-frames/F*.jpg' -c:v libx264 -preset medium -crf 17 -pix_fmt yuv420p -r 30 seg-S${n}.mp4
+          ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames,width,height -of csv=p=0 seg-S${n}.mp4
+      - name: Upload segment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(printf '%02d' ${{ matrix.shot }})
+          gh release upload "${{ inputs.release_tag }}" seg-S${n}.mp4 --clobber
