@@ -408,7 +408,7 @@ def s05(t):
             kneeL=(390, 1180), kneeR=(520, 1170), lean=16, wound='fresh' if t > 0.6 else None)
     # dog lunging from right shadow toward wrist
     lunge = clamp((t-0.25)/0.45)
-    dx = lerp(1080, 880, ease(lunge)); dy = lerp(1150, 1020, ease(lunge))
+    dx = lerp(1010, 825, ease(lunge)); dy = lerp(1150, 1020, ease(lunge))
     dog(img, dx, dy, 330, flip=-1, lunge=lunge)
     if 0.55 < t < 0.8:  # impact star at wrist
         ov, d = overlay(img)
@@ -447,10 +447,10 @@ def s06(t):
     d.ellipse([800, 920, 1060, 1210], fill=(234, 220, 205, 255), outline=(120, 96, 84, 255), width=5)
     for i in range(4):  # grouped relaxed fingers
         fx = 884+i*46
-        limb(d, (fx, 1150), (fx+16, 1262), (fx+2, 1352-(i%2)*26), 42,
+        limb(d, (fx, 1150), (fx+16, 1262), (fx+2, 1352-(i%2)*26), 30,
              color=(234, 220, 205, 255))
         d.line([(fx+24, 1160), (fx+26, 1320)], fill=(170, 142, 128, 255), width=4)
-    limb(d, (836, 1064), (772, 1176), (812, 1272), 46, color=(234, 220, 205, 255))  # thumb
+    limb(d, (836, 1064), (772, 1176), (812, 1272), 34, color=(234, 220, 205, 255))  # thumb
     paste_ov(img, ov, blur=1)
     # two puncture dots fading with t (time-lapse healing)
     fade = clamp(1-t*0.82)
@@ -734,8 +734,8 @@ def s12(t):
     head(d, 300, 950, 250, 'sakit', gaze=(0.2, -0.3), sweat=6)
     paste_ov(img, ov)
     # x-ray brain glow above head (dissolve-push reveal)
-    glow(img, 262, 720, 280, hx('#FF2A6D'), alpha=int(40+80*t))
-    brain(img, 262, 700, 128, infection=clamp(0.35+0.65*t), alpha=int(120+120*t))
+    glow(img, 262, 752, 280, hx('#FF2A6D'), alpha=int(40+80*t))
+    brain(img, 262, 745, 128, infection=clamp(0.35+0.65*t), alpha=int(120+120*t))
     # side table: flu meds + thermometer + tissue
     ov, d = overlay(img)
     d.rectangle([760, 1300, 1020, 1340], fill=(52, 38, 26, 255))
@@ -831,7 +831,8 @@ def s14(t):
         d.ellipse([cx-rx, cy-R, cx+rx, cy+R], outline=(70, 105, 150, 110), width=3)
     # continent blobs (stylised, dark teal-grey)
     continents = [(-210, -190, 150, 105), (-150, 60, 105, 150), (30, -210, 190, 95),
-                  (90, -40, 130, 165), (265, 130, 110, 80), (-40, -300, 90, 55)]
+                  (90, -40, 130, 165), (265, 130, 110, 80), (-40, -300, 90, 55),
+                  (185, -120, 95, 80), (215, 30, 70, 95), (-285, -60, 70, 90)]
     for dx, dy, rw, rh in continents:
         for k in range(9):
             a = k/9*math.pi*2
