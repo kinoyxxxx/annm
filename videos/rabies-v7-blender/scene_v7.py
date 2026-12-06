@@ -125,11 +125,11 @@ def add_character(role, shot):
     track = timeline.TRACKS[role][shot]
     f0, f1, _ = timeline.SHOTS[shot]
     path = os.path.join(HERE, "assets", "sprites", f"S{shot:02d}",
-                        f"{role}_{f0:04d}.png")
+                        f"{role}_0001.png")
     if not os.path.exists(path):  # mode still: sprite hanya di frame still
         sf = timeline.STILL_FRAMES[shot]
         path = os.path.join(HERE, "assets", "sprites", f"S{shot:02d}",
-                            f"{role}_{sf:04d}.png")
+                            f"{role}_{sf - f0 + 1:04d}.png")
         plane = sets.sprite_plane(role.capitalize(), path, (0, 0, 0.797))
     else:
         plane = sets.sprite_plane(role.capitalize(), path, (0, 0, 0.797),
