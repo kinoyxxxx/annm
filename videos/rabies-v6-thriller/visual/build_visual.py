@@ -247,9 +247,32 @@ if __name__ == '__main__':
         preview_frames()
     if what == 'still-one':
         n=int(sys.argv[2]); os.makedirs(os.path.join(BASE,'stills'),exist_ok=True); print('still',_still_job(n))
+    if what == 'full-shot':
+        full_shot(int(sys.argv[2]))
     if what == 'preview-shot':
         shot=int(sys.argv[2]); os.makedirs(os.path.join(BASE,'preview-frames'),exist_ok=True)
         starts={1:0,2:187,3:306,4:505}; counts=dict(BABAK1); jobs=[]
         for i in range(counts[shot]): jobs.append((starts[shot]+i,shot,i/max(1,counts[shot]-1)))
         with Pool(4) as pool: list(pool.imap_unordered(_frame_job,jobs))
         print('preview shot',shot,'frames',len(jobs))
+
+# Full timeline 3402 frame (VO 113.360s): shot starts from sentence timings.
+FULL_STARTS = {1:0,2:187,3:306,4:505,5:654,6:781,7:898,8:1048,9:1352,10:1562,
+               11:1702,12:1908,13:2094,14:2365,15:2561,16:2751,17:3021,18:3226}
+FULL_END = 3402
+def full_count(shot):
+    nxt = FULL_STARTS.get(shot+1, FULL_END)
+    return nxt - FULL_STARTS[shot]
+def _full_frame_job(args):
+    idx, shot, t = args
+    img = SCENES[shot](t)
+    path = os.path.join(BASE, 'full-frames', f'F{idx:04d}.jpg')
+    img.save(path, quality=92)
+    return idx
+def full_shot(shot):
+    os.makedirs(os.path.join(BASE, 'full-frames'), exist_ok=True)
+    count = full_count(shot); start = FULL_STARTS[shot]
+    jobs = [(start+i, shot, i/max(1, count-1)) for i in range(count)]
+    with Pool(4) as pool:
+        list(pool.imap_unordered(_full_frame_job, jobs))
+    print('full shot', shot, 'frames', count, 'start', start, flush=True)
