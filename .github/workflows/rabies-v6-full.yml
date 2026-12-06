@@ -30,6 +30,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install pillow numpy
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
       - name: Render shot frames
         run: python3 videos/rabies-v6-thriller/visual/build_visual.py full-shot ${{ matrix.shot }}
       - name: Encode segment
