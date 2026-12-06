@@ -1,0 +1,165 @@
+name: rabies-full-v5
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: stills | render | assemble
+        required: true
+        default: stills
+      release_tag:
+        description: Tag release transfer video penuh
+        required: true
+        default: rabies-full-v5-r1
+      samples:
+        description: Sampel Eevee
+        required: true
+        default: "8"
+permissions:
+  contents: write
+env:
+  PROJECT: videos/rabies-01-full-v5
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Buat release transfer bila belum ada
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "${{ inputs.release_tag }}" >/dev/null 2>&1 || \
+            gh release create "${{ inputs.release_tag }}" --prerelease \
+              --title "Rabies full v5 ${{ inputs.release_tag }}" \
+              --notes "Transfer stills/frame video penuh rabies v5 (F300-3106)"
+  stills:
+    if: inputs.mode == 'stills'
+    needs: prepare
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        include:
+          - group: s11
+            frames: "539,540,545,553,554,555,560,570,581,590,596,597,598,599"
+          - group: s21
+            frames: "1308,1309,1316,1324,1335,1344,1353,1357,1360,1365,1373,1374"
+          - group: s35
+            frames: "2441,2442,2457,2472,2485,2499,2511,2518,2522,2523,2553,2591,2613,2633"
+          - group: s38
+            frames: "2633,2634,2651,2662,2670,2684,2688,2690,2691,2692,2711,2736,2787"
+          - group: s44
+            frames: "2998,3029,3030,3040,3054,3070,3078,3086,3095,3106"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pasang Blender + FFmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq blender xvfb libegl1 libgl1 ffmpeg zip unzip > /dev/null
+          blender --version | head -1
+          google-chrome --version
+      - name: Ekstrak proyek + generate pose Canvas
+        run: |
+          mkdir -p work && unzip -q "$PROJECT/project.zip" -d work
+          cd work
+          node export_server_full.js > /tmp/export.log 2>&1 &
+          sleep 2
+          google-chrome --headless=new --disable-gpu --no-sandbox \
+            --window-size=800,600 --virtual-time-budget=300000 \
+            "http://localhost:8932/export_full.html?mode=poses" > /dev/null 2>&1
+          cat /tmp/export.log
+          find assets/characters -name '*.png' | wc -l
+      - name: Render stills ${{ matrix.group }} paralel
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          cd work
+          xvfb-run -a blender -b --python build_full_v5.py -- \
+            --mode stills --frames "${{ matrix.frames }}" \
+            --out "stills-${{ matrix.group }}" --scale 100 \
+            --samples "${{ inputs.samples }}"
+          ls "stills-${{ matrix.group }}" | wc -l
+          zip -qr "stills-${{ matrix.group }}.zip" "stills-${{ matrix.group }}"
+      - name: Unggah stills ke release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ inputs.release_tag }}" "work/stills-${{ matrix.group }}.zip" --clobber
+  render:
+    if: inputs.mode == 'render'
+    needs: prepare
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        chunk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pasang Blender + FFmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq blender xvfb libegl1 libgl1 ffmpeg zip unzip > /dev/null
+          blender --version | head -1
+      - name: Ekstrak proyek + generate pose Canvas
+        run: |
+          mkdir -p work && unzip -q "$PROJECT/project.zip" -d work
+          cd work
+          node export_server_full.js > /tmp/export.log 2>&1 &
+          sleep 2
+          google-chrome --headless=new --disable-gpu --no-sandbox \
+            --window-size=800,600 --virtual-time-budget=300000 \
+            "http://localhost:8932/export_full.html?mode=poses" > /dev/null 2>&1
+          cat /tmp/export.log
+      - name: Render chunk ${{ matrix.chunk }} (25 frame F000-3106)
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          cd work
+          START=$(( ${{ matrix.chunk }} * 25 ))
+          END=$(( START + 24 ))
+          if [ "$END" -gt 3106 ]; then END=3106; fi
+          echo "chunk ${{ matrix.chunk }} frame $START-$END"
+          xvfb-run -a blender -b --python build_full_v5.py -- \
+            --mode range --start "$START" --end "$END" \
+            --out frames --scale 100 --samples "${{ inputs.samples }}"
+          ls frames | wc -l
+          zip -qr "chunk-${{ matrix.chunk }}.zip" frames
+      - name: Unggah chunk ke release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ inputs.release_tag }}" "work/chunk-${{ matrix.chunk }}.zip" --clobber
+  assemble:
+    needs: [prepare, render]
+    if: always() && (inputs.mode == 'assemble' || (inputs.mode == 'render' && needs.render.result == 'success'))
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pasang FFmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg zip unzip > /dev/null
+      - name: Ekstrak proyek + unduh 125 chunk
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p work && unzip -q "$PROJECT/project.zip" -d work
+          cd work
+          mkdir -p frames
+          for i in $(seq 0 124); do
+            gh release download "${{ inputs.release_tag }}" --pattern "chunk-$i.zip" --clobber
+            unzip -qo "chunk-$i.zip"
+          done
+          ls frames/*.png | wc -l
+      - name: Finishing MP4 penuh
+        run: |
+          cd work
+          python3 finish/mix_full.py --frames frames --out rabies-full-v5.mp4
+          ffprobe -v error -count_frames -select_streams v:0 \
+            -show_entries stream=width,height,r_frame_rate,nb_read_frames \
+            -show_entries format=duration -of default=noprint_wrappers=1 rabies-full-v5.mp4
+      - name: Unggah MP4 ke release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${{ inputs.release_tag }}" work/rabies-full-v5.mp4 --clobber
+          gh release upload "${{ inputs.release_tag }}" work/finish/work/finish-report.json --clobber
