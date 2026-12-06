@@ -258,8 +258,8 @@ def shot06():
         moon.data.color = sets.kelvin_rgb(k)
         moon.data.keyframe_insert("energy", frame=f)
         moon.data.keyframe_insert("color", frame=f)
-    make_camera([(735, (0.05, -0.55, 1.15), (0.05, 0.33, 1.20), 42),
-                 (839, (0.05, -0.32, 1.15), (0.05, 0.33, 1.21), 42)])
+    make_camera([(735, (0.07, -0.38, 1.18), (0.07, 0.33, 1.22), 42),
+                 (839, (0.07, -0.18, 1.18), (0.07, 0.33, 1.23), 42)])
 
 
 def shot07():
@@ -413,7 +413,7 @@ def shot12():
     sets.tube("S12_Thermometer", (-0.50, 0.24, 0.575), (-0.36, 0.20, 0.575),
               0.008, 0.005, sets.glass_mat("V7_Thermo", roughness=0.08))
     # otak menyala merah di dalam kepala semi-transparan setelah F1910
-    brain = models.build_brain(location=(-0.52, 0.74, 0.94), scale=0.24,
+    brain = models.build_brain(location=(-0.58, 0.82, 1.04), scale=0.20,
                                name="BrainGlow")
     clay = bpy.data.materials["V7_BrainClay"]
     cb = clay.node_tree.nodes["Principled BSDF"]
@@ -724,6 +724,18 @@ def main():
         os.makedirs(outdir, exist_ok=True)
         sc.render.filepath = os.path.join(os.path.abspath(outdir), "F")
         sc.frame_start, sc.frame_end = f0, f1
+        sc.frame_set(f0)
+        for ob in bpy.data.objects:
+            if ob.data and hasattr(ob.data, "materials") and ob.data.materials:
+                m = ob.data.materials[0]
+                if m and "subject" in m.name.lower() or (m and "Subject" in m.name):
+                    tex = m.node_tree.nodes.get("Image Texture")
+                    print("DEBUGMAT", ob.name, m.name,
+                          getattr(m, "surface_render_method", "NOATTR"),
+                          getattr(m, "blend_method", "NOATTR"),
+                          tex.image.filepath if tex and tex.image else None,
+                          tex.image.size[:] if tex and tex.image else None,
+                          tex.image.has_data if tex and tex.image else None)
         bpy.ops.render.render(animation=True)
         print(f"FRAMES OK S{shot:02d} F{f0:04d}-F{f1:04d} -> {outdir}")
     elif mode == "blend":
