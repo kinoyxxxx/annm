@@ -50,8 +50,15 @@ def mat(name, color, roughness=0.55, metallic=0.0, emission=None,
         bsdf.inputs["Emission Strength"].default_value = emission_strength
     if alpha < 1.0:
         bsdf.inputs["Alpha"].default_value = alpha
-        m.blend_method = "BLEND"
-        m.shadow_method = "CLIP"
+        if bpy.app.version >= (4, 2, 0):
+            try:
+                m.surface_render_method = "BLENDED"
+                m.use_transparent_shadow = True
+            except Exception:
+                pass
+        else:
+            m.blend_method = "BLEND"
+            m.shadow_method = "CLIP"
     _MATS[name] = m
     return m
 
