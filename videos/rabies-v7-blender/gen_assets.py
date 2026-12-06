@@ -29,11 +29,13 @@ def gen_sprites(shot, f0, f1):
     for role, tracks in timeline.TRACKS.items():
         if shot not in tracks:
             continue
+        shot_start = timeline.SHOTS[shot][0]
         for f in range(f0, f1 + 1):
             s = timeline.sample_track(tracks[shot], f, character.POSES)
             img = character.draw_character(role=role, view=s["view"],
                                            expression=s["expr"], pose=s["pose"])
-            img.save(os.path.join(out, f"{role}_{f:04d}.png"))
+            # sequence Blender: nomor file mulai 0001 di frame awal shot
+            img.save(os.path.join(out, f"{role}_{f - shot_start + 1:04d}.png"))
         print(f"S{shot:02d} {role}: {f1-f0+1} sprite -> {out}")
 
 
