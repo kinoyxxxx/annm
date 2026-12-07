@@ -806,7 +806,7 @@ class Character:
             nm = 'r' if side > 0 else 'l'
             S = lean_pt(side * 0.34*H, 0, th * 0.88)
             T = Vector(p.get(f'wrist_{nm}', (side * 0.52*H, 0.06*H, hip_z - 0.02)))
-            pole = Vector((side * 0.8, -0.55, -0.35))
+            pole = Vector((side * 0.7, -0.45, -1.25))
             T, E = ik_elbow(S, T, armL * 0.52, armL * 0.48, pole)
             # diameter tabung ~0.06H (spesifikasi 0.045H, dibesarkan sedikit agar terbaca di ponsel)
             tube.set([tuple(S), tuple(E), tuple(T)], [0.052*H, 0.034*H, 0.026*H], split_v=0.46)
@@ -1541,7 +1541,7 @@ class Bench:
         self.darto.root.location = (-0.25, 0.42, 0)
         self.darto.root.rotation_euler = (0, 0, math.radians(180))
         self.rani = Character('rani')
-        self.rani.root.location = (-0.98, 1.38, 0)
+        self.rani.root.location = (-0.76, 1.40, 0)
         self.rani.root.rotation_euler = (0, 0, math.radians(167))
         self.cup = make_cup('gelas_hero', self.darto.root, scale=1.38)
         # tumpahan air di seprai (lokal Darto)
@@ -1629,7 +1629,7 @@ class Bench:
             foot_yaw_r=6, foot_yaw_l=-8, expr=expr))
         # --- Rani berdiri sisi seberang, buku register, tanpa tangan dekat wajah
         step_back = 0.10 * smoothstep((F - 2172) / 12)
-        self.rani.root.location = (-0.98 + step_back * 0.3, 1.38 + step_back, 0)
+        self.rani.root.location = (-0.76 + step_back * 0.3, 1.40 + step_back, 0)
         r_expr = 'peduli' if F < 2146 else 'gelisah' if F < 2186 else 'peduli'
         if F in (2111, 2112, 2113): r_expr = 'kedip'
         wrist_r_rani = track(F, [(2076, (0.21, 0.33, 1.00)), (2146, (0.21, 0.33, 1.00)),
