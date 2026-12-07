@@ -173,8 +173,6 @@ def mat_glass(name="kaca", alpha=0.16, tint="#CFE4EA"):
     bsdf.inputs['Base Color'].default_value = srgb(tint)
     bsdf.inputs['Roughness'].default_value = 0.06
     bsdf.inputs['Alpha'].default_value = alpha
-    try: bsdf.inputs['Transmission Weight'].default_value = 0.6
-    except Exception: pass
     nt.links.new(bsdf.outputs[0], out.inputs['Surface'])
     try: m.surface_render_method = 'DITHERED'
     except Exception:
@@ -448,7 +446,7 @@ def build_hand(name, H, side, mat, parent):
     # telapak: kotak membulat manual (grid ellipsoid terpotong)
     pv, pf = [], []
     nu, nv = 14, 10
-    pw, pl, pt = 0.082*H, 0.075*H, 0.026*H   # setengah lebar/panjang/tebal
+    pw, pl, pt = 0.068*H, 0.072*H, 0.024*H   # setengah lebar/panjang/tebal
     for j in range(nv + 1):
         v = j / nv; y = -0.01*H + v * (pl + 0.01*H)
         taper = 0.82 + 0.18 * math.sin(v * math.pi * 0.72)
@@ -460,12 +458,12 @@ def build_hand(name, H, side, mat, parent):
             a = j * (nu + 1) + i
             pf.append((a, a + 1, a + nu + 2, a + nu + 1))
     parts.append((pv, pf, 'palm'))
-    finger_x = [side * 0.052*H, 0.0, -side * 0.052*H]
-    finger_len = [0.108*H, 0.118*H, 0.102*H]
+    finger_x = [side * 0.046*H, 0.0, -side * 0.046*H]
+    finger_len = [0.128*H, 0.138*H, 0.120*H]
     finger_base_y = 0.062*H
     for fi in range(3):
         v, f = _capsule_verts((finger_x[fi], finger_base_y, 0), (0, 1, 0),
-                              finger_len[fi], 0.0215*H)
+                              finger_len[fi], 0.0195*H)
         parts.append((v, f, f'finger{fi}'))
     thumb_base = (side * 0.068*H, 0.012*H, -0.006*H)
     v, f = _capsule_verts(thumb_base, (side * 0.62, 0.78, -0.08), 0.095*H, 0.024*H)
@@ -547,7 +545,7 @@ def orient_hand(hand, wrist, finger_dir, palm_normal):
 # ---------------------------------------------------------------- karakter
 CHARS = {
  'darto': dict(H=0.471, torso_h=1.05, arm=1.05, leg=1.25, hip_z=0.66,
-               torso_mat=lambda: cel_mat('koko_cel', texfile='koko.png', repeat=(3, 2)),
+               torso_mat=lambda: cel_mat('koko_cel', texfile='koko.png', repeat=(1.6, 1.2)),
                sleeve='#D9C9A3', leg_mat=('#F3EDE2', None), darto=True,
                hexes=[('kepala', '#F7F4EE'), ('koko', '#D9C9A3'), ('sarung', '#1E3A5F'),
                       ('peci', '#15151B'), ('sandal', '#2E7D4F')]),
@@ -652,11 +650,11 @@ class Character:
 
     def _darto_extra(self):
         H = self.H
-        peci = prim('cyl', 'peci_darto', (0.02*H, -0.04*H, 0.40*H), (0.33*H, 0.33*H, 0.14*H),
+        peci = prim('cyl', 'peci_darto', (0.02*H, -0.04*H, 0.42*H), (0.30*H, 0.30*H, 0.10*H),
                     cel_mat('peci', '#1B1B22'), self.head, rot=(math.radians(7), math.radians(-6), 0),
                     vertices=36)
         add_outline(peci, 0.008)
-        prim('cyl', 'peci_atas', (0.02*H, -0.065*H, 0.535*H), (0.31*H, 0.31*H, 0.012*H),
+        prim('cyl', 'peci_atas', (0.02*H, -0.06*H, 0.515*H), (0.285*H, 0.285*H, 0.012*H),
              cel_mat('peci_atas', '#26262F'), self.head, rot=(math.radians(7), math.radians(-6), 0),
              vertices=36)
         # kerah koko + 4 kancing 3D (parent torso)
@@ -671,7 +669,7 @@ class Character:
                  cel_mat('kancing', '#8A7648'), self.torso, segments=14, ring_count=10)
         # sarung kotak biru: mesh lonceng, diperbarui per pose (drape duduk)
         self.sarung = self._bell('sarung_darto', cel_mat('sarung_cel', texfile='sarung_plaid.png',
-                                                         repeat=(4, 2)))
+                                                         repeat=(3, 1.6)))
     def _bell(self, name, mat):
         sides, rings = 36, 9
         verts, faces, uvs = [], [], []
@@ -1241,8 +1239,8 @@ def build_set_b():
     cab = bpy.data.objects.new('lemari_obat_kaca', None)
     bpy.context.collection.objects.link(cab); cab.parent = root; cab.location = (-2.38, 1.80, 0)
     rounded_box('badan_lemari', (0, 0, 1.12), (0.94, 0.34, 2.0), wood_g, cab)
-    rounded_box('rongga_lemari', (0, -0.06, 1.28), (0.82, 0.26, 1.55),
-                mat_color('dalam_lemari', '#D8DEDA', rough=0.9), cab)
+    rounded_box('rongga_lemari', (0, 0.11, 1.28), (0.82, 0.04, 1.55),
+                mat_color('dalam_lemari', '#B9C2BC', rough=0.9), cab)
     bottle_cols = ['#7A4A2E', '#2E6B8A', '#3E7A4A', '#8A2E3E', '#C8C2B2', '#2E5F8A']
     for sh in range(4):
         z = 0.72 + sh * 0.38
@@ -1329,7 +1327,7 @@ def build_set_b():
              rot=(math.radians(9), 0, 0), vertices=5)
     # ---- tiang infus FG kiri + kantong
     iv = bpy.data.objects.new('tiang_infus', None)
-    bpy.context.collection.objects.link(iv); iv.parent = root; iv.location = (0.12, -0.38, 0)
+    bpy.context.collection.objects.link(iv); iv.parent = root; iv.location = (0.30, -0.55, 0)
     prim('cyl', 'tiang_infus_batang', (0, 0, 1.0), (0.016, 0.016, 1.0), iron, iv, vertices=14)
     for a in range(4):
         ang = a * math.pi / 2 + 0.4
@@ -1344,16 +1342,22 @@ def build_set_b():
     tube_iv.set([(0.15, 0, 1.66), (0.19, 0.02, 1.30), (0.13, 0.05, 0.95), (0.22, 0.10, 0.70)],
                 [0.0045]*4)
     # ---- tirai hijau FG kanan di rel
-    prim('cyl', 'rel_tirai', (1.46, -0.70, 2.42), (0.016, 0.016, 0.85), iron, root,
-         rot=(math.radians(90), 0, 0), vertices=12)
+    # tirai hijau FG: panel divider di tepi kanan kerucut kamera S21
+    import math as _m
+    cdir = Vector((0.63, 0.77, 0)).normalized()       # arah kanan layar dunia
+    cperp = Vector((-0.77, 0.63, 0)).normalized()     # arah pandang kamera
+    ccen = Vector((0.78, 0.34, 0))
+    rail = Tube('rel_tirai', iron, root, outline=None)
+    rail.set([tuple(ccen - cdir*0.34 + Vector((0, 0, 2.42))),
+              tuple(ccen + cdir*0.34 + Vector((0, 0, 2.42)))], [0.016, 0.016])
     verts, faces, uvs = [], [], []
     nu, nv = 30, 16
     for j in range(nv + 1):
-        v = j / nv; z = 2.40 - v * 1.95
+        v = j / nv; z = 2.40 - v * 1.92
         for i in range(nu + 1):
-            u = i / nu; y = -0.98 + u * 0.52
-            x = 1.46 + 0.085 * math.sin(u * 30) * (0.55 + 0.45 * v) + 0.05 * v
-            verts.append((x, y, z)); uvs.append((u * 2, v * 1.6))
+            u = i / nu
+            p = ccen + cdir * ((u - 0.5) * 0.62) + cperp * (0.07 * _m.sin(u * 26) * (0.5 + 0.5 * v))
+            verts.append((p.x, p.y, z)); uvs.append((u * 2, v * 1.6))
     for j in range(nv):
         for i in range(nu):
             a = j * (nu + 1) + i
@@ -1362,9 +1366,9 @@ def build_set_b():
                        mat_tex('tirai_mat', 'tirai_hijau.png', rough=0.95, bump=0.5), root, uvs)
     sol = curtain.modifiers.new('tebal', 'SOLIDIFY'); sol.thickness = 0.006
     for i in range(9):
-        prim('torus', f"cincin_tirai_{i}", (1.46, -0.95 + i*0.06, 2.42), (1, 1, 1), iron, root,
-             rot=(0, math.radians(90), 0), major_radius=0.032, minor_radius=0.006,
-             major_segments=16, minor_segments=6)
+        p = ccen + cdir * ((i / 8 - 0.5) * 0.58)
+        prim('torus', f"cincin_tirai_{i}", (p.x, p.y, 2.42), (1, 1, 1), iron, root,
+             major_radius=0.032, minor_radius=0.006, major_segments=16, minor_segments=6)
     # ---- bangku panjang + ember gayung + kipas meja + rak dinding
     bench = bpy.data.objects.new('bangku_panjang', None)
     bpy.context.collection.objects.link(bench); bench.parent = root; bench.location = (-0.62, 1.74, 0)
@@ -1647,7 +1651,7 @@ class Bench:
         return self
 
 # ---------------------------------------------------------------- lint (§11.2)
-def scene_lint(cam=None, label="scene"):
+def scene_lint(cam=None, label="scene", depth_check=True):
     sc = bpy.context.scene
     problems = []
     meshes = [o for o in bpy.data.objects if o.type == 'MESH' and not o.hide_render]
@@ -1664,8 +1668,9 @@ def scene_lint(cam=None, label="scene"):
         for o in meshes:
             d = (o.matrix_world.translation - cam_pos).length
             bands['dekat' if d < 1.6 else 'tengah' if d < 3.2 else 'jauh'] += 1
-        for b, n in bands.items():
-            if n < 3: problems.append(f"kedalaman {b} hanya {n} objek")
+        if depth_check:
+            for b, n in bands.items():
+                if n < 3: problems.append(f"kedalaman {b} hanya {n} objek")
     else:
         bands = {}
     if sc.render.resolution_x < 720 or sc.render.resolution_y < 1280:
