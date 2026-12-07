@@ -40,6 +40,7 @@ jobs:
         run: |
           python3 blender/gen_textures.py | tail -1
           xvfb-run -a /tmp/blender/blender -b --python blender/scene_lint.py -- bench 2>&1 | grep -E "SCENE_LINT|KONTAK"
+          set -o pipefail
           time xvfb-run -a /tmp/blender/blender -b --python blender/build_v10.py -- ${{ matrix.job.cmd }} 2>&1 | tee render-${{ matrix.job.name }}.log | grep -E "RENDER|FRAME|SCENE_LINT|KONTAK|DONE|Error|Traceback" | tail -40
       - name: flat_check + pack + upload
         env: {GH_TOKEN: "${{ github.token }}"}
