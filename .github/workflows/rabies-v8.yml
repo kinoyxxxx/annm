@@ -1,0 +1,43 @@
+name: rabies-v8
+on:
+  workflow_dispatch:
+    inputs:
+      shots:
+        description: "comma list or all"
+        default: "all"
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: m
+        run: |
+          if [ "${{ inputs.shots }}" = "all" ]; then
+            echo 'matrix=["S01","S02","S03","S04","S05","S06","S07","S08","S09","S10","S11","S12","S13","S14","S15","S16","S17","S18","S19","S20","S21","S22","S23","S24","S25","S26","S27","S28","S29","S30","S31","S32","S33","S34","S35","S36","S37"]' >> "$GITHUB_OUTPUT"
+          else
+            python3 -c "import json,os; print('matrix='+json.dumps(os.environ['S'].split(',')))" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          S: ${{ inputs.shots }}
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        shot: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet pillow numpy && ffmpeg -version | head -1 && ls /usr/share/fonts/truetype/dejavu/
+      - run: mkdir -p out && python3 rabies-v8/src/render.py chunk ${{ matrix.shot }} out/${{ matrix.shot }}.mp4
+      - run: ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=width,height,nb_read_frames,r_frame_rate -of csv=p=0 out/${{ matrix.shot }}.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chunk-${{ matrix.shot }}
+          path: out/${{ matrix.shot }}.mp4
+          retention-days: 2
