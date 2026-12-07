@@ -24,8 +24,8 @@ def save(im, name):
 INK = (21, 21, 27, 255)
 EXPR = {  # brow_dy, brow_tilt(deg, + = turun dalam), eye, mouth
  "netral":  (0, 0, "dot", "flat"),   "acuh":    (6, -8, "half", "smirk"),
- "lelah":   (-8, 12, "arc_down", "flat_short"), "gelisah": (-6, 6, "dot_side", "wave"),
- "ngeri":   (-16, 18, "ring_big", "o_big"), "pasrah": (2, 0, "arc_down", "down"),
+ "lelah":   (-2, 4, "half", "flat_short"), "gelisah": (-6, 6, "dot_side", "wave"),
+ "ngeri":   (-16, 18, "ring_big", "o_small"), "pasrah": (-10, -6, "arc_down", "down"),
  "peduli":  (-6, 8, "dot", "smile_small"), "serius": (4, 6, "dot", "flat"),
  "ceria":   (-6, -5, "dot", "smile"), "kaget": (-14, 15, "ring", "o_small"),
  "meringis":(6, 14, "line", "teeth"), "berani": (6, 10, "dot", "firm"),
@@ -111,17 +111,17 @@ def plaid():  # sarung kotak biru #1E3A5F
     for i in range(0, 512, 64):
         d.rectangle([i, 0, i + 30, 512], fill=(24, 46, 78))
         d.rectangle([0, i, 512, i + 30], fill=(38, 70, 112))
-        d.line([i + 32, 0, i + 32, 512], fill=(120, 160, 200), width=3)
+        d.line([i + 32, 0, i + 32, 512], fill=(96, 132, 172), width=2)
         d.line([0, i + 32, 512, i + 32], fill=(90, 130, 175), width=3)
         d.line([i + 48, 0, i + 48, 512], fill=(200, 170, 90), width=2)
     return noise_over(im, 7)
 save(plaid(), "sarung_plaid.png")
 
 def sheet():  # seprai tenun garis biru-putih + noda lembap
-    im = Image.new("RGB", (1024, 1024), (232, 236, 238)); d = ImageDraw.Draw(im)
+    im = Image.new("RGB", (1024, 1024), (238, 234, 224)); d = ImageDraw.Draw(im)
     for i in range(0, 1024, 128):
-        d.rectangle([i, 0, i + 34, 1024], fill=(168, 192, 216))
-        d.rectangle([i + 40, 0, i + 50, 1024], fill=(110, 145, 190))
+        d.rectangle([i, 0, i + 34, 1024], fill=(196, 212, 226))
+        d.rectangle([i + 40, 0, i + 48, 1024], fill=(150, 178, 205))
     for _ in range(2600):  # serat tenun
         x, y = random.randrange(1024), random.randrange(1024)
         d.line([x, y, x + random.randint(4, 14), y], fill=(205, 212, 216), width=1)
@@ -160,10 +160,10 @@ def wall_tiles():
 save(wall_tiles(), "dinding_keramik.png")
 
 def plaster():
-    im = Image.new("RGB", (512, 512), (158, 184, 158)); d = ImageDraw.Draw(im)
+    im = Image.new("RGB", (512, 512), (176, 192, 166)); d = ImageDraw.Draw(im)
     for _ in range(90):
         x, y, r = random.randrange(512), random.randrange(512), random.randint(18, 90)
-        c = random.choice([(146, 172, 148), (170, 196, 168), (138, 162, 140), (182, 200, 176)])
+        c = random.choice([(168, 186, 160), (186, 200, 176), (160, 178, 154), (194, 206, 184)])
         d.ellipse([x - r, y - r // 2, x + r, y + r // 2], fill=c)
     for _ in range(14):  # retak rambut
         x, y = random.randrange(512), random.randrange(512)
@@ -172,12 +172,12 @@ def plaster():
     return noise_over(im, 9)
 save(plaster(), "plester_hijau.png")
 
-def wood(base=(122, 84, 52), dark=(92, 60, 36), light=(150, 108, 68)):
+def wood(base=(130, 94, 60), dark=(112, 78, 50), light=(148, 112, 76)):
     im = Image.new("RGB", (1024, 512), base); d = ImageDraw.Draw(im)
     for p in range(4):
         y0 = p * 128
         d.rectangle([0, y0, 1024, y0 + 126], fill=tuple(c + random.randint(-10, 10) for c in base))
-        for _ in range(46):
+        for _ in range(26):
             y = y0 + random.randrange(126); amp = random.uniform(1, 4)
             pts = [(x, y + amp * math.sin(x / random.uniform(60, 160))) for x in range(0, 1024, 32)]
             d.line(pts, fill=random.choice([dark, light]), width=random.randint(1, 3))
@@ -188,7 +188,7 @@ def wood(base=(122, 84, 52), dark=(92, 60, 36), light=(150, 108, 68)):
         d.line([0, y0 + 127, 1024, y0 + 127], fill=(52, 34, 20), width=3)
     return noise_over(im, 8)
 save(wood(), "kayu.png")
-save(wood((96, 104, 96), (66, 76, 68), (124, 132, 120)), "kayu_cat_hijau.png")
+save(wood((104, 116, 104), (88, 100, 90), (122, 134, 120)), "kayu_cat_hijau.png")
 
 def curtain():
     im = Image.new("RGB", (512, 512), (52, 110, 84)); d = ImageDraw.Draw(im)
@@ -207,10 +207,13 @@ def poster_cuci():
     d.text((256, 60), "CUCI TANGAN", font=font(52), fill=(255, 255, 255), anchor="mm")
     d.text((256, 168), "15 MENIT  •  SABUN", font=font(36), fill=(30, 90, 120), anchor="mm")
     # ikon keran + tangan sederhana (gambar poster, bukan latar)
-    d.rectangle([226, 230, 286, 330], fill=(150, 158, 165))
-    d.rectangle([196, 230, 316, 262], fill=(120, 128, 136))
+    d.rectangle([196, 240, 256, 470], fill=(140, 150, 158))       # pipa tegak
+    d.rectangle([196, 240, 340, 292], fill=(120, 132, 142))       # lengan keran
+    d.rectangle([306, 292, 340, 340], fill=(100, 112, 122))       # mulut keran
+    d.rectangle([176, 214, 276, 240], fill=(90, 160, 190))        # tuas
+    d.ellipse([306, 356, 340, 404], fill=(90, 170, 220))          # tetes besar
     for i in range(9):
-        x = 216 + i * 10
+        x = 288 + i * 7
         d.line([x, 340, x + random.randint(-4, 4), 500], fill=(90, 170, 220), width=5)
     for cx, cy, r in [(180, 540, 34), (250, 575, 26), (330, 540, 30), (290, 610, 20)]:
         d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=(90, 170, 220), width=5)
@@ -304,8 +307,8 @@ save(rain_glass(), "kaca_hujan.png")
 
 def koko():
     im = Image.new("RGB", (512, 512), (217, 201, 163)); d = ImageDraw.Draw(im)
-    for x in range(0, 512, 8):
-        d.line([x, 0, x, 512], fill=(205, 188, 148), width=2)
+    for x in range(0, 512, 16):
+        d.line([x, 0, x, 512], fill=(210, 195, 158), width=3)
     for _ in range(900):
         x, y = random.randrange(512), random.randrange(512)
         d.line([x, y, x + 6, y], fill=(226, 212, 178), width=1)
@@ -314,8 +317,8 @@ save(koko(), "koko.png")
 
 def tunik():
     im = Image.new("RGB", (512, 512), (47, 163, 154)); d = ImageDraw.Draw(im)
-    for x in range(0, 512, 10):
-        d.line([x, 0, x, 512], fill=(40, 146, 138), width=3)
+    for x in range(0, 512, 18):
+        d.line([x, 0, x, 512], fill=(43, 152, 143), width=4)
     for _ in range(700):
         x, y = random.randrange(512), random.randrange(512)
         d.line([x, y, x + 6, y], fill=(70, 182, 172), width=1)
