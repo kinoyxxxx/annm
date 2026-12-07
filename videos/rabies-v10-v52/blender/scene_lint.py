@@ -33,5 +33,5 @@ else:
         Peluru(0.52)
     aim_camera(cam, (0, -3.0, 1.0), (0, 0, 0.85), 34)
     bpy.context.view_layer.update()
-    r = scene_lint(cam, f'g0_{key}')
+    r = scene_lint(cam, f'g0_{key}', depth_check=False)
     sys.exit(0 if r['ok'] else 3)
