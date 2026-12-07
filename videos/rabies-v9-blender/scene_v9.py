@@ -892,8 +892,8 @@ def build_organs():
     pink = mat("OrganPink", "#E88CA0", rough=0.4, emit="#D86B8A", emit_s=0.5,
                noise=0.3)
     # jantung, paru, hati, ginjal di depan siluet
-    sph((-0.3, 0.25, 1.5), (0.15, 0.12, 0.18), pink, name="heart")
-    cone((-0.3, 0.25, 1.28), 0.11, 0.02, 0.22, pink, rot=(R(180), 0, 0))
+    sph((-0.44, 0.25, 1.42), (0.14, 0.11, 0.17), pink, name="heart")
+    cone((-0.44, 0.25, 1.21), 0.1, 0.02, 0.2, pink, rot=(R(180), 0, 0))
     sph((-0.62, 0.3, 1.66), (0.24, 0.14, 0.34), mint, name="lung_l")
     sph((0.62, 0.3, 1.66), (0.24, 0.14, 0.34), mint, name="lung_r")
     sph((0.3, 0.28, 1.18), (0.34, 0.14, 0.16),
@@ -1260,7 +1260,7 @@ def build_shot(shot, samples):
     if shot == 26:
         torus((0, 0.85, 1.55), 0.62, 0.045,
               mat("TimerRing", "#FFD97A", emit="#FFB45A", emit_s=1.8),
-              rot=(0, 0, 0), name="timer_ring")
+              rot=(R(90), 0, 0), name="timer_ring")
         text_obj("9:00", (0, 0.8, 1.55), 0.34,
                  mat("Timer9Ink", "#FFE8BC", emit="#FFD97A", emit_s=1.2),
                  rot=(R(90), 0, 0), name="timer9")
@@ -1446,7 +1446,7 @@ def update_shot(shot, t):
     elif shot == 11 and v:
         u = ease(t)
         v.location = (0, SH.L(-0.85, 0.35, u), 1.25)
-        v.rotation_euler = (R(90), 0, 0)
+        v.rotation_euler = (R(62), 0, R(24))
         s = 0.85 - u * 0.25
         v.scale = (s, s, s)
     elif shot in (12, 35):
@@ -1537,7 +1537,7 @@ def update_shot(shot, t):
         ring = OBJS.get("timer_ring")
         if ring:
             ring.scale = (1, 1, 1)
-            ring.rotation_euler = (0, 0, -t * R(360))
+            ring.rotation_euler = (R(90), 0, -t * R(360))
         txt = OBJS.get("timer9")
         if txt:
             secs = max(0, int(540 * (1 - t)))
