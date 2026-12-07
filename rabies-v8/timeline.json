@@ -1,7 +1,7 @@
 {
  "source": "vo-words (240 words, total 115.12s)",
  "fps": 30,
- "total_frames": 3453,
+ "total_frames": 3454,
  "shots": [
   {
    "id": "S01",
@@ -185,7 +185,7 @@
   },
   {
    "id": "S37",
-   "frames": 117,
+   "frames": 118,
    "anchor": "adalah bergerak"
   }
  ]
