@@ -228,7 +228,7 @@ def draw_char(img,who,cx,ground,H,pose=None):
     return dict(head=head_c,chest=chest,hip=hip,wristF=wF2,wristB=wB2,ankleF=aF2,ankleB=aB2,kneeF=kneeF)
 def draw_prop(img,prop,c,H,facing):
     d=ImageDraw.Draw(img,'RGBA'); kind=prop[0]
-    if kind=='glass': glass(d,(c[0],c[1]-0.18*H),H,fill=prop[1] if len(prop)>1 else 0.75)
+    if kind=='glass': glass(d,(c[0],c[1]-0.22*H),H*1.32,fill=prop[1] if len(prop)>1 else 0.75)
     elif kind=='notebook':
         x,y=c; d.polygon([(x-0.3*H,y-0.42*H),(x+0.3*H,y-0.36*H),(x+0.3*H,y+0.42*H),(x-0.3*H,y+0.36*H)],fill=(245,242,230,255),outline=INK+(255,))
         for i in range(5): d.line([(x-0.22*H,y-0.26*H+i*0.13*H),(x+0.22*H,y-0.21*H+i*0.13*H)],fill=(120,140,170,255),width=3)
