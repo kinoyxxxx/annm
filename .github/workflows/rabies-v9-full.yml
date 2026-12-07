@@ -1,0 +1,59 @@
+name: rabies-v9-full
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag: {required: true, default: rabies-v9-1}
+      mode: {required: true, default: stills}
+      samples: {required: true, default: "4"}
+      res_pct: {required: true, default: "100"}
+permissions:
+  contents: write
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create release
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: gh release create "${{ inputs.release_tag }}" --title "Rabies V9 Blender ${{ inputs.mode }}" --notes "frames" || true
+
+  render:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        chunk: [{"name": "s01a", "shot": 1, "f0": 0, "f1": 39}, {"name": "s02a", "shot": 2, "f0": 40, "f1": 120}, {"name": "s03a", "shot": 3, "f0": 121, "f1": 182}, {"name": "s04a", "shot": 4, "f0": 183, "f1": 272}, {"name": "s04b", "shot": 4, "f0": 273, "f1": 310}, {"name": "s05a", "shot": 5, "f0": 311, "f1": 400}, {"name": "s05b", "shot": 5, "f0": 401, "f1": 490}, {"name": "s05c", "shot": 5, "f0": 491, "f1": 504}, {"name": "s06a", "shot": 6, "f0": 505, "f1": 594}, {"name": "s06b", "shot": 6, "f0": 595, "f1": 674}, {"name": "s07a", "shot": 7, "f0": 675, "f1": 764}, {"name": "s07b", "shot": 7, "f0": 765, "f1": 778}, {"name": "s08a", "shot": 8, "f0": 779, "f1": 868}, {"name": "s08b", "shot": 8, "f0": 869, "f1": 876}, {"name": "s09a", "shot": 9, "f0": 877, "f1": 966}, {"name": "s09b", "shot": 9, "f0": 967, "f1": 1055}, {"name": "s10a", "shot": 10, "f0": 1056, "f1": 1145}, {"name": "s10b", "shot": 10, "f0": 1146, "f1": 1168}, {"name": "s11a", "shot": 11, "f0": 1169, "f1": 1222}, {"name": "s12a", "shot": 12, "f0": 1223, "f1": 1312}, {"name": "s12b", "shot": 12, "f0": 1313, "f1": 1350}, {"name": "s13a", "shot": 13, "f0": 1351, "f1": 1440}, {"name": "s13b", "shot": 13, "f0": 1441, "f1": 1486}, {"name": "s14a", "shot": 14, "f0": 1487, "f1": 1556}, {"name": "s15a", "shot": 15, "f0": 1557, "f1": 1646}, {"name": "s15b", "shot": 15, "f0": 1647, "f1": 1681}, {"name": "s16a", "shot": 16, "f0": 1682, "f1": 1771}, {"name": "s16b", "shot": 16, "f0": 1772, "f1": 1833}, {"name": "s17a", "shot": 17, "f0": 1834, "f1": 1903}, {"name": "s18a", "shot": 18, "f0": 1904, "f1": 1980}, {"name": "s19a", "shot": 19, "f0": 1981, "f1": 2070}, {"name": "s19b", "shot": 19, "f0": 2071, "f1": 2096}, {"name": "s20a", "shot": 20, "f0": 2097, "f1": 2157}, {"name": "s21a", "shot": 21, "f0": 2158, "f1": 2194}, {"name": "s22a", "shot": 22, "f0": 2195, "f1": 2246}, {"name": "s23a", "shot": 23, "f0": 2247, "f1": 2282}, {"name": "s24a", "shot": 24, "f0": 2283, "f1": 2367}, {"name": "s25a", "shot": 25, "f0": 2368, "f1": 2457}, {"name": "s25b", "shot": 25, "f0": 2458, "f1": 2497}, {"name": "s26a", "shot": 26, "f0": 2498, "f1": 2560}, {"name": "s27a", "shot": 27, "f0": 2561, "f1": 2650}, {"name": "s27b", "shot": 27, "f0": 2651, "f1": 2657}, {"name": "s28a", "shot": 28, "f0": 2658, "f1": 2747}, {"name": "s28b", "shot": 28, "f0": 2748, "f1": 2761}, {"name": "s29a", "shot": 29, "f0": 2762, "f1": 2842}, {"name": "s30a", "shot": 30, "f0": 2843, "f1": 2912}, {"name": "s31a", "shot": 31, "f0": 2913, "f1": 2956}, {"name": "s32a", "shot": 32, "f0": 2957, "f1": 3029}, {"name": "s33a", "shot": 33, "f0": 3030, "f1": 3119}, {"name": "s33b", "shot": 33, "f0": 3120, "f1": 3121}, {"name": "s34a", "shot": 34, "f0": 3122, "f1": 3184}, {"name": "s35a", "shot": 35, "f0": 3185, "f1": 3237}, {"name": "s36a", "shot": 36, "f0": 3238, "f1": 3327}, {"name": "s36b", "shot": 36, "f0": 3328, "f1": 3335}, {"name": "s37a", "shot": 37, "f0": 3336, "f1": 3425}, {"name": "s37b", "shot": 37, "f0": 3426, "f1": 3453}]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Install deps + Blender 4.2.9
+        run: |
+          pip install -q pillow
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libegl1 libegl-mesa0 ffmpeg > /dev/null
+          curl -sL -o /tmp/blender.tar.xz https://download.blender.org/release/Blender4.2/blender-4.2.9-linux-x64.tar.xz
+          mkdir -p /tmp/blender && tar -xJf /tmp/blender.tar.xz -C /tmp/blender --strip-components=1
+          /tmp/blender/blender --version | head -1
+      - name: Sprites + render chunk
+        working-directory: videos/rabies-v9-full
+        env: {V9_RES_PCT: "${{ inputs.res_pct }}"}
+        run: |
+          python3 gen_sprites.py ${{ matrix.chunk.shot }} ${{ matrix.chunk.f0 }} ${{ matrix.chunk.f1 }}
+          time xvfb-run -a /tmp/blender/blender -b --python scene_v9.py -- frames ${{ matrix.chunk.shot }} ${{ matrix.chunk.f0 }} ${{ matrix.chunk.f1 }} frames-${{ matrix.chunk.name }} ${{ inputs.samples }} 2>&1 | grep -E "FRAME|Error|Traceback" | tail -5
+          ls frames-${{ matrix.chunk.name }} | wc -l
+      - name: Encode + upload
+        env: {GH_TOKEN: "${{ github.token }}"}
+        working-directory: videos/rabies-v9-full
+        run: |
+          if [ "${{ inputs.mode }}" = "stills" ]; then
+            cp frames-${{ matrix.chunk.name }}/F*.png ${{ matrix.chunk.name }}.png
+            gh release upload "${{ inputs.release_tag }}" ${{ matrix.chunk.name }}.png --clobber
+          else
+            ffmpeg -y -v error -framerate 30 -pattern_type glob -i 'frames-${{ matrix.chunk.name }}/F*.png' -c:v libx264 -preset medium -crf 16 -pix_fmt yuv420p -r 30 chunk-${{ matrix.chunk.name }}.mp4
+            ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames,width,height -of csv=p=0 chunk-${{ matrix.chunk.name }}.mp4
+            gh release upload "${{ inputs.release_tag }}" chunk-${{ matrix.chunk.name }}.mp4 --clobber
+          fi
