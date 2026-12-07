@@ -1093,13 +1093,13 @@ def track(F, points):
 def make_cup(name, parent, scale=1.0):
     grp = bpy.data.objects.new(name, None)
     bpy.context.collection.objects.link(grp); grp.parent = parent
-    glass = mat_glass('gelas_kaca', alpha=0.13, tint='#E4F0F4')
+    glass = mat_glass('gelas_kaca', alpha=0.10, tint='#EEF6F8')
     prof = profile_smooth([(0.001, -0.055), (0.034, -0.055), (0.038, -0.02),
                            (0.042, 0.03), (0.044, 0.058)], 16)
     body = lathe(name + '_badan', prof, glass, grp, sides=36)
     no_shadow(body)
     water = prim('cyl', name + '_air', (0, 0, 0.028), (0.039, 0.039, 0.030),
-                 mat_glass('air_gelas', alpha=0.58, tint='#A8CCE4'), grp, vertices=32)
+                 mat_glass('air_gelas', alpha=0.42, tint='#C4E2F2'), grp, vertices=32)
     no_shadow(water)
     prim('torus', name + '_bibir', (0, 0, 0.058), (1, 1, 0.5), glass, grp,
          major_radius=0.0435, minor_radius=0.0035, major_segments=36, minor_segments=8)
@@ -1526,7 +1526,7 @@ class Bench:
         self.darto.root.location = (-0.25, 0.42, 0)
         self.darto.root.rotation_euler = (0, 0, math.radians(180))
         self.rani = Character('rani')
-        self.rani.root.location = (-0.88, 1.40, 0)
+        self.rani.root.location = (-0.64, 1.42, 0)
         self.rani.root.rotation_euler = (0, 0, math.radians(167))
         self.cup = make_cup('gelas_hero', self.darto.root, scale=1.38)
         # tumpahan air di seprai (lokal Darto)
@@ -1612,7 +1612,7 @@ class Bench:
             foot_yaw_r=6, foot_yaw_l=-8, expr=expr))
         # --- Rani berdiri sisi seberang, buku register, tanpa tangan dekat wajah
         step_back = 0.10 * smoothstep((F - 2172) / 12)
-        self.rani.root.location = (-0.88 + step_back * 0.3, 1.40 + step_back, 0)
+        self.rani.root.location = (-0.64 + step_back * 0.3, 1.42 + step_back, 0)
         r_expr = 'peduli' if F < 2146 else 'gelisah' if F < 2186 else 'peduli'
         if F in (2112, 2113): r_expr = 'kedip'
         wrist_r_rani = track(F, [(2076, (0.21, 0.33, 1.00)), (2146, (0.21, 0.33, 1.00)),
