@@ -6,7 +6,7 @@ from mathutils import Vector, Matrix, Quaternion
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEX = os.path.join(HERE, "tex")
-INK = (0.082, 0.082, 0.106, 1)
+INK = (0.035, 0.032, 0.040, 1)
 
 # ---------------------------------------------------------------- util
 def clear_scene():
@@ -136,11 +136,11 @@ def cel_mat(name, hexcol=None, texfile=None, repeat=(1, 1)):
     diff.inputs['Roughness'].default_value = 0.9
     s2r = nt.nodes.new('ShaderNodeShaderToRGB')
     ramp = nt.nodes.new('ShaderNodeValToRGB')
-    ramp.color_ramp.interpolation = 'CONSTANT'
+    ramp.color_ramp.interpolation = 'EASE'
     ramp.color_ramp.elements[0].position = 0.0
-    ramp.color_ramp.elements[0].color = (0.86, 0.87, 0.92, 1)   # bayangan dingin
-    ramp.color_ramp.elements[1].position = 0.10
-    ramp.color_ramp.elements[1].color = (1.0, 0.99, 0.97, 1)
+    ramp.color_ramp.elements[0].color = (0.90, 0.85, 0.79, 1)   # bayangan hangat lembut
+    ramp.color_ramp.elements[1].position = 0.42
+    ramp.color_ramp.elements[1].color = (1.02, 1.0, 0.96, 1)
     mix = nt.nodes.new('ShaderNodeMixRGB'); mix.blend_type = 'MULTIPLY'
     mix.inputs['Fac'].default_value = 1
     if texfile:
@@ -159,7 +159,7 @@ def cel_mat(name, hexcol=None, texfile=None, repeat=(1, 1)):
     nt.links.new(s2r.outputs['Color'], ramp.inputs['Fac'])
     nt.links.new(ramp.outputs['Color'], mix.inputs[2])
     emis = nt.nodes.new('ShaderNodeEmission')
-    emis.inputs['Strength'].default_value = 1.22
+    emis.inputs['Strength'].default_value = 1.06
     nt.links.new(mix.outputs['Color'], emis.inputs['Color'])
     nt.links.new(emis.outputs[0], out.inputs['Surface'])
     _mats[name] = m; return m
@@ -171,10 +171,10 @@ def mat_glass(name="kaca", alpha=0.16, tint="#CFE4EA"):
     out = nt.nodes.new('ShaderNodeOutputMaterial')
     bsdf = nt.nodes.new('ShaderNodeBsdfPrincipled')
     bsdf.inputs['Base Color'].default_value = srgb(tint)
-    bsdf.inputs['Roughness'].default_value = 0.06
+    bsdf.inputs['Roughness'].default_value = 0.03
     bsdf.inputs['Alpha'].default_value = alpha
     nt.links.new(bsdf.outputs[0], out.inputs['Surface'])
-    try: m.surface_render_method = 'DITHERED'
+    try: m.surface_render_method = 'BLENDED'
     except Exception:
         try: m.blend_method = 'BLEND'
         except Exception: pass
@@ -208,7 +208,7 @@ def mat_face(expr, darto=False):
     nt.links.new(img.outputs['Color'], emis.inputs['Color'])
     nt.links.new(emis.outputs[0], mix.inputs[2])
     nt.links.new(mix.outputs[0], out.inputs['Surface'])
-    try: m.surface_render_method = 'DITHERED'
+    try: m.surface_render_method = 'BLENDED'
     except Exception:
         try: m.blend_method = 'BLEND'
         except Exception: pass
@@ -232,7 +232,7 @@ def transparent_mat():
     out = nt.nodes.new('ShaderNodeOutputMaterial')
     tr = nt.nodes.new('ShaderNodeBsdfTransparent')
     nt.links.new(tr.outputs[0], out.inputs['Surface'])
-    try: m.surface_render_method = 'DITHERED'
+    try: m.surface_render_method = 'BLENDED'
     except Exception:
         try: m.blend_method = 'BLEND'
         except Exception: pass
@@ -334,7 +334,7 @@ def tube_verts(points, radii, sides=14):
 
 class Tube:
     """Satu tabung kontinu; geometri diperbarui per pose (topologi tetap)."""
-    def __init__(self, name, mat, parent, sides=14, outline=0.011, mat2=None):
+    def __init__(self, name, mat, parent, sides=14, outline=0.006, mat2=None):
         self.sides = sides; self.mat2 = mat2
         verts, faces, uvs = tube_verts([(0, 0, 0), (0, 0, -0.3), (0, 0, -0.6)],
                                        [0.02, 0.02, 0.018], sides)
@@ -410,15 +410,15 @@ def face_patch(name, radius, mat, parent):
 # ---------------------------------------------------------------- tangan 3D + 10 gestur shape key
 GESTURES = {  # curl per jari (telunjuk,tengah,manis), spread, mode jempol, ekstensi telunjuk
  'rileks':   ((0.45, 0.55, 0.65), 0.06, 'rest', 1.0),
- 'terbuka':  ((0.02, 0.02, 0.05), 0.24, 'out', 1.0),
+ 'terbuka':  ((0.02, 0.02, 0.05), 0.16, 'out', 1.0),
  'menunjuk': ((0.0, 2.3, 2.4), 0.05, 'across', 1.35),
- 'genggam':  ((1.85, 1.95, 2.0), 0.03, 'wrap', 1.0),
- 'kepal':    ((2.5, 2.55, 2.6), 0.02, 'across', 1.0),
+ 'genggam':  ((1.35, 1.45, 1.55), 0.10, 'wrap', 1.0),
+ 'kepal':    ((2.45, 2.5, 2.55), 0.0, 'across', 0.92),
  'jepit':    ((0.85, 2.3, 2.4), 0.04, 'pinch', 1.0),
  'datar':    ((0.06, 0.06, 0.08), 0.03, 'side', 1.0),
- 'lambai':   ((0.02, 0.02, 0.05), 0.30, 'out', 1.0),
- 'gosok':    ((0.30, 0.35, 0.40), 0.02, 'rest', 1.0),
- 'jempol':   ((2.5, 2.55, 2.6), 0.02, 'up', 1.0),
+ 'lambai':   ((0.28, 0.10, 0.38), 0.42, 'out', 1.06),
+ 'gosok':    ((0.75, 0.80, 0.85), 0.0, 'pinch', 0.95),
+ 'jempol':   ((2.45, 2.5, 2.55), 0.0, 'up', 0.92),
 }
 GESTURE_ORDER = list(GESTURES.keys())
 
@@ -463,7 +463,7 @@ def build_hand(name, H, side, mat, parent):
     finger_base_y = 0.062*H
     for fi in range(3):
         v, f = _capsule_verts((finger_x[fi], finger_base_y, 0), (0, 1, 0),
-                              finger_len[fi], 0.0195*H)
+                              finger_len[fi], 0.023*H)
         parts.append((v, f, f'finger{fi}'))
     thumb_base = (side * 0.068*H, 0.012*H, -0.006*H)
     v, f = _capsule_verts(thumb_base, (side * 0.62, 0.78, -0.08), 0.095*H, 0.024*H)
@@ -524,7 +524,7 @@ def build_hand(name, H, side, mat, parent):
                                   rel.x * math.sin(a) + rel.y * math.cos(a), rel.z))
                 v = base + rel
             sk.data[i].co = v
-    hull = add_outline(ob, 0.010)
+    hull = add_outline(ob, 0.0035)
     return {'obj': ob, 'hull': hull, 'side': side}
 
 def set_gesture(hand, gesture, amount=1.0):
@@ -537,7 +537,7 @@ def orient_hand(hand, wrist, finger_dir, palm_normal):
     y = Vector(finger_dir).normalized()
     z = -Vector(palm_normal).normalized()          # punggung tangan
     x = y.cross(z).normalized(); z = x.cross(y).normalized()
-    m = Matrix((x, y, z)).transposed().to_4x4() @ Matrix.Diagonal((1.22, 1.22, 1.22, 1))
+    m = Matrix((x, y, z)).transposed().to_4x4() @ Matrix.Diagonal((1.08, 1.08, 1.08, 1))
     m.translation = Vector(wrist)
     hand['obj'].matrix_local = m
     hand['hull'].matrix_local = m
@@ -587,14 +587,14 @@ class Character:
                                (0.31*H, 0.97*th), (0.14*H, th)], 30)
         self.torso = lathe(f"torso_{key}", prof, spec['torso_mat'](), root,
                            sides=40, scale_xy=(1, 0.70))
-        self.torso_hull = add_outline(self.torso, 0.016)
+        self.torso_hull = add_outline(self.torso, 0.009)
         # leher + kepala bola
         self.neck = Tube(f"leher_{key}", limb, root, outline=0.007)
         self.head = prim('sphere', f"kepala_{key}", (0, 0, 1.3), (1, 1, 1),
                          skin, root, segments=48, ring_count=32)
         self.head.data.transform(Matrix.Diagonal((0.5*H, 0.485*H, 0.5*H, 1)))
         sub = self.head.modifiers.new("sub", 'SUBSURF'); sub.levels = 1; sub.render_levels = 1
-        self.head_hull = add_outline(self.head, 0.016)
+        self.head_hull = add_outline(self.head, 0.009)
         self.face = face_patch(f"wajah_{key}", 0.5*H, mat_face('netral', spec['darto']), self.head)
         self.face.scale = (1, 0.985, 1)
         # anggota: satu tabung kontinu per lengan/kaki
@@ -620,7 +620,7 @@ class Character:
         bpy.context.collection.objects.link(grp); grp.parent = self.root
         if key == 'darto':   # sandal jepit 3D hijau: sol + tali Y
             sole = rounded_box(f"sandal_sol_{side}", (0, 0.05*H, 0.018*H),
-                               (0.20*H, 0.52*H, 0.045*H), cel_mat('sandal', '#2E7D4F'), grp)
+                               (0.165*H, 0.42*H, 0.035*H), cel_mat('sandal', '#2E7D4F'), grp)
             add_outline(sole, 0.006)
             strap = Tube(f"sandal_tali_{side}", cel_mat('sandal_tali', '#256B42'), grp, outline=0.004)
             strap.set([(0, 0.24*H, 0.03*H), (0, 0.16*H, 0.11*H), (-0.085*H, 0.02*H, 0.035*H)],
@@ -632,10 +632,10 @@ class Character:
             col = '#F2F2EE' if key == 'rani' else '#D7263D'
             accent = '#2FA39A' if key == 'rani' else '#F7F4EE'
             sole = rounded_box(f"sol_{key}_{side}", (0, 0.05*H, 0.035*H),
-                               (0.23*H, 0.56*H, 0.075*H), cel_mat('sol_putih', '#F7F4EE'), grp)
+                               (0.19*H, 0.46*H, 0.06*H), cel_mat('sol_putih', '#F7F4EE'), grp)
             add_outline(sole, 0.006)
             upper = prim('sphere', f"sepatu_{key}_{side}", (0, 0.03*H, 0.10*H),
-                         (0.105*H, 0.26*H, 0.095*H), cel_mat(f'sepatu_{key}', col), grp,
+                         (0.088*H, 0.21*H, 0.078*H), cel_mat(f'sepatu_{key}', col), grp,
                          segments=28, ring_count=18)
             add_outline(upper, 0.007)
             for i in range(3):  # tali sepatu
@@ -650,13 +650,19 @@ class Character:
 
     def _darto_extra(self):
         H = self.H
-        peci = prim('cyl', 'peci_darto', (0.02*H, -0.04*H, 0.42*H), (0.30*H, 0.30*H, 0.10*H),
-                    cel_mat('peci', '#1B1B22'), self.head, rot=(math.radians(7), math.radians(-6), 0),
-                    vertices=36)
-        add_outline(peci, 0.008)
-        prim('cyl', 'peci_atas', (0.02*H, -0.06*H, 0.515*H), (0.285*H, 0.285*H, 0.012*H),
-             cel_mat('peci_atas', '#26262F'), self.head, rot=(math.radians(7), math.radians(-6), 0),
-             vertices=36)
+        # songkok: lathe membulat (bawah lebar, atas menyempit + kubah landai)
+        peci = lathe('peci_darto', profile_smooth(
+            [(0.001, 0.30*H), (0.30*H, 0.30*H), (0.345*H, 0.34*H), (0.335*H, 0.44*H),
+             (0.305*H, 0.53*H), (0.24*H, 0.575*H), (0.12*H, 0.595*H), (0.001, 0.60*H)], 30),
+            cel_mat('peci', '#23232C'), self.head, sides=40, scale_xy=(1, 0.92))
+        peci.location = (0.01*H, -0.05*H, 0)
+        peci.rotation_euler = (math.radians(4), math.radians(-3), 0)
+        add_outline(peci, 0.005)
+        band = prim('torus', 'peci_band', (0.01*H, -0.05*H, 0.345*H), (1, 0.92, 0.55),
+                    cel_mat('peci_band', '#33333F'), self.head,
+                    rot=(math.radians(4), math.radians(-3), 0),
+                    major_radius=0.338*H, minor_radius=0.016*H,
+                    major_segments=40, minor_segments=8)
         # kerah koko + 4 kancing 3D (parent torso)
         th = self.spec['torso_h'] * H
         collar = prim('torus', 'kerah_koko', (0, 0.01*H, 0.965*th), (1, 0.72, 0.5),
@@ -682,7 +688,7 @@ class Character:
                 a, b = j*sides+k, j*sides+(k+1) % sides
                 faces.append((a, b, b+sides, a+sides))
         ob = mesh_obj(name, verts, faces, mat, self.root, uvs)
-        hull = add_outline(ob, 0.009)
+        hull = add_outline(ob, 0.006)
         return {'obj': ob, 'hull': hull, 'sides': sides, 'rings': rings}
     def _set_bell(self, bell, waist_z, length, seated, lean_y=0.0):
         H = self.H; sides, rings = bell['sides'], bell['rings']
@@ -798,12 +804,12 @@ class Character:
         armL = spec['arm'] * H
         for side, tube, hand in ((1, self.arm_r, self.hand_r), (-1, self.arm_l, self.hand_l)):
             nm = 'r' if side > 0 else 'l'
-            S = lean_pt(side * 0.40*H, 0, th * 0.86)
+            S = lean_pt(side * 0.34*H, 0, th * 0.88)
             T = Vector(p.get(f'wrist_{nm}', (side * 0.52*H, 0.06*H, hip_z - 0.02)))
             pole = Vector((side * 0.8, -0.55, -0.35))
             T, E = ik_elbow(S, T, armL * 0.52, armL * 0.48, pole)
             # diameter tabung ~0.06H (spesifikasi 0.045H, dibesarkan sedikit agar terbaca di ponsel)
-            tube.set([tuple(S), tuple(E), tuple(T)], [0.030*H, 0.026*H, 0.022*H], split_v=0.30)
+            tube.set([tuple(S), tuple(E), tuple(T)], [0.052*H, 0.034*H, 0.026*H], split_v=0.30)
             fdir = p.get(f'finger_{nm}', (side * 0.15, 0.25, -1))
             pnorm = p.get(f'palm_{nm}', (-side * 0.85, 0.3, 0.1))
             orient_hand(hand, T, fdir, pnorm)
@@ -817,7 +823,7 @@ class Character:
             T = Vector(p.get(f'ankle_{nm}', (side * 0.20*H, 0.02*H, 0.10*H)))
             pole = Vector((side * 0.38, 1.0, 0.05))
             T, K = ik_elbow(S, T, legL * 0.53, legL * 0.47, pole)
-            r0 = (0.036 if self.key == 'dito' else 0.033) * H
+            r0 = (0.040 if self.key == 'dito' else 0.038) * H
             tube.set([tuple(S), tuple(K), tuple(T)], [r0, r0*0.85, r0*0.72],
                      split_v=0.38 if self.key == 'dito' else None)
             foot.location = (T.x, T.y - 0.02*H, max(0.0, T.z - 0.10*H))
@@ -1037,20 +1043,20 @@ def setup_world(color_hex='#141A20', strength=0.55):
     bg.inputs['Strength'].default_value = strength
     return w
 
-def setup_post(bloom_threshold=0.88, vignette=0.30, warm=0.04):
+def setup_post(bloom_threshold=0.92, vignette=0.22, warm=0.10):
     sc = bpy.context.scene; sc.use_nodes = True
     nt = sc.node_tree; nt.nodes.clear()
     rl = nt.nodes.new('CompositorNodeRLayers')
     glare = nt.nodes.new('CompositorNodeGlare')
     try:
         glare.glare_type = 'FOG_GLOW'; glare.threshold = bloom_threshold
-        glare.size = 6; glare.mix = -0.78
+        glare.size = 6; glare.mix = -0.88
     except Exception:
         try:
             glare.inputs['Threshold'].default_value = bloom_threshold
         except Exception: pass
     bal = nt.nodes.new('CompositorNodeColorBalance')
-    bal.lift = (1.0, 0.99, 0.97); bal.gamma = (1.0, 1.0, 1.0)
+    bal.lift = (1.02, 1.0, 0.96); bal.gamma = (1.02, 1.0, 0.97)
     bal.gain = (1.0 + warm, 1.0, 1.0 - warm)
     # vignette: ellipse mask buram dikali
     ell = nt.nodes.new('CompositorNodeEllipseMask')
@@ -1093,16 +1099,19 @@ def track(F, points):
 def make_cup(name, parent, scale=1.0):
     grp = bpy.data.objects.new(name, None)
     bpy.context.collection.objects.link(grp); grp.parent = parent
-    glass = mat_glass('gelas_kaca', alpha=0.20, tint='#DCEEF4')
+    glass = mat_glass('gelas_kaca', alpha=0.10, tint='#F2FAFC')
     prof = profile_smooth([(0.001, -0.055), (0.034, -0.055), (0.038, -0.02),
                            (0.042, 0.03), (0.044, 0.058)], 16)
     body = lathe(name + '_badan', prof, glass, grp, sides=36)
     no_shadow(body)
     water = prim('cyl', name + '_air', (0, 0, 0.028), (0.039, 0.039, 0.030),
-                 mat_glass('air_gelas', alpha=0.60, tint='#8FC0DC'), grp, vertices=32)
+                 mat_glass('air_gelas', alpha=0.32, tint='#C4E4F2'), grp, vertices=32)
     no_shadow(water)
-    prim('torus', name + '_bibir', (0, 0, 0.058), (1, 1, 0.5), glass, grp,
+    prim('torus', name + '_bibir', (0, 0, 0.058), (1, 1, 0.5),
+         mat_color('bibir_gelas', '#EAF6FA', rough=0.15), grp,
          major_radius=0.0435, minor_radius=0.0035, major_segments=36, minor_segments=8)
+    prim('cyl', name + '_dasar', (0, 0, -0.052), (0.036, 0.036, 0.006),
+         mat_color('dasar_gelas', '#DCEEF4', rough=0.2), grp, vertices=32)
     grp.scale = (scale,)*3
     return {'grp': grp, 'water': water}
 
@@ -1162,9 +1171,9 @@ def build_set_b():
     bpy.context.collection.objects.link(root); S['root'] = root
     floor_m = mat_tex('lantai_mat', 'lantai_keramik.png', rough=0.42, repeat=(3, 3), bump=0.18)
     wall_low = mat_tex('dinding_keramik_mat', 'dinding_keramik.png', rough=0.38, repeat=(4, 1), bump=0.15)
-    wall_up = mat_tex('plester_mat', 'plester_hijau.png', rough=0.92, repeat=(3, 1.4), bump=0.4)
-    wood_m = mat_tex('kayu_mat', 'kayu.png', rough=0.72, repeat=(1.4, 1), bump=0.35)
-    wood_g = mat_tex('kayu_hijau_mat', 'kayu_cat_hijau.png', rough=0.75, repeat=(1.2, 1), bump=0.3)
+    wall_up = mat_tex('plester_mat', 'plester_hijau.png', rough=0.92, repeat=(3, 1.4), bump=0.12)
+    wood_m = mat_tex('kayu_mat', 'kayu.png', rough=0.72, repeat=(1.4, 1), bump=0.15)
+    wood_g = mat_tex('kayu_hijau_mat', 'kayu_cat_hijau.png', rough=0.75, repeat=(1.2, 1), bump=0.12)
     iron = mat_color('besi_ranjang', '#3E4A4A', rough=0.45, metallic=0.6)
     # lantai, dinding belakang + kiri, plafon
     fl = prim('plane', 'lantai_keramik', (0, -0.2, 0), (2.9, 2.5, 1), floor_m, root)
@@ -1194,7 +1203,7 @@ def build_set_b():
         prim('cyl', f"rel_ranjang_{y}", (-0.5, y, 0.46), (0.022, 0.022, 1.02), iron, bed,
              rot=(0, math.radians(90), 0), vertices=12)
     mattress = rounded_box('kasur_ranjang', (-0.5, 0.78, 0.545), (2.0, 0.94, 0.17),
-                           mat_tex('kasur_mat', 'seprai.png', rough=0.9, tint='#B9C4C9'), bed, bevel=0.30)
+                           mat_tex('kasur_mat', 'seprai.png', rough=0.9, tint='#D8CDB8'), bed, bevel=0.30)
     # seprai: grid berlipat menjuntai di tepi depan
     verts, faces, uvs = [], [], []
     nx, ny = 44, 26
@@ -1206,7 +1215,7 @@ def build_set_b():
             t = (v - 0.78) / 0.22; y = 0.32 - 0.015 * math.sin(t * math.pi); z = 0.645 - t * 0.34
         for i in range(nx + 1):
             u = i / nx; x = -1.52 + u * 2.04
-            fold = 0.012 * math.sin(u * 46 + v * 7) + 0.008 * math.sin(u * 23 - v * 12)
+            fold = 0.006 * math.sin(u * 30 + v * 5) + 0.004 * math.sin(u * 15 - v * 8)
             zz = z + (fold if v < 0.78 else fold * 0.4)
             yy = y + (0.02 * math.sin(u * 38) * (v - 0.78) / 0.22 if v >= 0.78 else 0)
             verts.append((x, yy, zz)); uvs.append((u * 2.2, v * 1.4))
@@ -1215,7 +1224,7 @@ def build_set_b():
             a = j * (nx + 1) + i
             faces.append((a, a + 1, a + nx + 2, a + nx + 1))
     sheet = mesh_obj('seprai_tenun_berlipat', verts, faces,
-                     mat_tex('seprai_mat', 'seprai.png', rough=0.92, bump=0.45), bed, uvs)
+                     mat_tex('seprai_mat', 'seprai.png', rough=0.92, bump=0.14), bed, uvs)
     sol = sheet.modifiers.new('tebal', 'SOLIDIFY'); sol.thickness = 0.008
     pillow = rounded_box('bantal_ranjang', (-1.30, 0.86, 0.69), (0.52, 0.66, 0.15),
                          mat_color('bantal_mat', '#DCD2BE', rough=0.95, noise_scale=10), bed,
@@ -1320,14 +1329,14 @@ def build_set_b():
     rain = bpy.data.objects.new('hujan_luar', None)
     bpy.context.collection.objects.link(rain); rain.parent = root; S['rain'] = rain
     import random as _r; _r.seed(7)
-    rain_m = mat_emissive('hujan_mat', '#AFCBDE', 0.55)
+    rain_m = mat_emissive('hujan_mat', '#AFCBDE', 0.22)
     for i in range(70):
         prim('cyl', f"rintik_hujan_{i}", (-3.05 - _r.random()*0.5, -1.5 + _r.random()*2.2,
                                           _r.random()*3.0), (0.0016, 0.0016, 0.07), rain_m, rain,
              rot=(math.radians(9), 0, 0), vertices=5)
     # ---- tiang infus FG kiri + kantong
     iv = bpy.data.objects.new('tiang_infus', None)
-    bpy.context.collection.objects.link(iv); iv.parent = root; iv.location = (0.30, -0.55, 0)
+    bpy.context.collection.objects.link(iv); iv.parent = root; iv.location = (0.62, -0.85, 0)
     prim('cyl', 'tiang_infus_batang', (0, 0, 1.0), (0.016, 0.016, 1.0), iron, iv, vertices=14)
     for a in range(4):
         ang = a * math.pi / 2 + 0.4
@@ -1346,7 +1355,7 @@ def build_set_b():
     import math as _m
     cdir = Vector((0.63, 0.77, 0)).normalized()       # arah kanan layar dunia
     cperp = Vector((-0.77, 0.63, 0)).normalized()     # arah pandang kamera
-    ccen = Vector((0.78, 0.34, 0))
+    ccen = Vector((1.05, 0.10, 0))
     rail = Tube('rel_tirai', iron, root, outline=None)
     rail.set([tuple(ccen - cdir*0.34 + Vector((0, 0, 2.42))),
               tuple(ccen + cdir*0.34 + Vector((0, 0, 2.42)))], [0.016, 0.016])
@@ -1356,14 +1365,14 @@ def build_set_b():
         v = j / nv; z = 2.40 - v * 1.92
         for i in range(nu + 1):
             u = i / nu
-            p = ccen + cdir * ((u - 0.5) * 0.62) + cperp * (0.07 * _m.sin(u * 26) * (0.5 + 0.5 * v))
+            p = ccen + cdir * ((u - 0.5) * 0.50) + cperp * (0.07 * _m.sin(u * 26) * (0.5 + 0.5 * v))
             verts.append((p.x, p.y, z)); uvs.append((u * 2, v * 1.6))
     for j in range(nv):
         for i in range(nu):
             a = j * (nu + 1) + i
             faces.append((a, a + 1, a + nu + 2, a + nu + 1))
     curtain = mesh_obj('tirai_hijau_fg', verts, faces,
-                       mat_tex('tirai_mat', 'tirai_hijau.png', rough=0.95, bump=0.5), root, uvs)
+                       mat_tex('tirai_mat', 'tirai_hijau.png', rough=0.95, bump=0.18), root, uvs)
     sol = curtain.modifiers.new('tebal', 'SOLIDIFY'); sol.thickness = 0.006
     for i in range(9):
         p = ccen + cdir * ((i / 8 - 0.5) * 0.58)
@@ -1412,6 +1421,9 @@ def build_set_b():
     for i, col in enumerate(['#E8E4DA', '#2FA39A', '#C0392B', '#E8C84A']):
         rounded_box(f"kotak_obat_{i}", (-1.67 + i*0.24, 1.88, 1.61), (0.19, 0.16, 0.20),
                     mat_color(f'kotak_{i}', col, rough=0.8), root)
+        prim('plane', f"label_kotak_{i}", (-1.67 + i*0.24, 1.795, 1.62), (0.065, 0.055, 1),
+             mat_tex('label_mat', 'label_botol.png', rough=0.85), root,
+             rot=(math.radians(90), 0, 0))
     tens = bpy.data.objects.new('tensimeter', None)
     bpy.context.collection.objects.link(tens); tens.parent = root; tens.location = (0.18, 0.72, 0)
     rounded_box('meja_tensi', (0, 0, 0.34), (0.44, 0.36, 0.68), wood_m, tens)
@@ -1425,18 +1437,18 @@ def build_set_b():
     prim('cube', 'rumah_neon', (-0.1, 0.55, 2.95), (0.75, 0.14, 0.035),
          mat_color('rumah_neon', '#D8D8D2', rough=0.6), root)
     neon_tube = prim('cyl', 'tabung_neon', (-0.1, 0.55, 2.905), (0.026, 0.026, 0.68),
-                     mat_emissive('neon_4000k', '#EAF2FF', 7.0), root,
+                     mat_emissive('neon_4000k', '#FFF3DC', 5.0), root,
                      rot=(0, math.radians(90), 0), vertices=18)
     no_shadow(neon_tube)
-    S['neon'] = add_light('lampu_neon_4000k', 'AREA', (-0.1, 0.55, 2.86), 260, '#E8F0FF', size=1.35)
+    S['neon'] = add_light('lampu_neon_4000k', 'AREA', (-0.1, 0.55, 2.86), 150, '#FFF0D8', size=1.35)
     aim_light(S['neon'], (-0.1, 0.45, 0))
-    S['petro_light'] = add_light('lampu_petromak_2700k', 'POINT', (-1.08, 0.11, 1.02), 26, '#FFB45A', size=0.09)
-    S['window_light'] = add_light('lampu_jendela_hujan', 'AREA', (-2.55, 1.18, 1.85), 95, '#7FA6C9', size=1.1)
+    S['petro_light'] = add_light('lampu_petromak_2700k', 'POINT', (-1.08, 0.11, 1.02), 55, '#FFB45A', size=0.09)
+    S['window_light'] = add_light('lampu_jendela_hujan', 'AREA', (-2.55, 1.18, 1.85), 45, '#9DB8CC', size=1.1)
     aim_light(S['window_light'], (0.2, 0.3, 0.9))
     S['rim'] = add_light('lampu_rim_hangat', 'SPOT', (1.9, 1.75, 2.45), 180, '#FFD9A8', size=0.25)
     S['rim'].data.spot_size = math.radians(55); S['rim'].data.spot_blend = 0.65
     aim_light(S['rim'], (-0.25, 0.25, 1.15))
-    S['fill'] = add_light('lampu_isi_lembut', 'POINT', (1.5, -1.7, 1.9), 15, '#FFE4C4', size=0.5, shadow=False)
+    S['fill'] = add_light('lampu_isi_lembut', 'POINT', (1.5, -1.7, 1.9), 34, '#FFE4C4', size=0.5, shadow=False)
     # debu melayang di berkas cahaya
     import random as _r; _r.seed(11)
     verts, faces = [], []
@@ -1447,6 +1459,7 @@ def build_set_b():
         verts += [(cx, cy, cz + r), (cx + r, cy, cz - r), (cx, cy + r, cz - r), (cx - r, cy, cz - r)]
         faces += [(off, off+1, off+2), (off, off+2, off+3), (off, off+3, off+1), (off+1, off+3, off+2)]
     dust = mesh_obj('debu_melayang', verts, faces, mat_emissive('debu_mat', '#FFE9C9', 0.85), root)
+    dust.hide_render = True  # tetrahedron emissive terbaca glitch; dimatikan
     no_shadow(dust)
     S['dust'] = dust
     return S
@@ -1514,9 +1527,12 @@ def bench_camera(cam, F, which):
     pos = tuple(a + b for a, b in zip(pos, off))
     tgt = tuple(a + b for a, b in zip(tgt, off))
     if which == 's22':
-        tgt = (tgt[0] - 0.06, tgt[1] - 0.10, tgt[2] - 0.13)
-        pos = tuple(t + (p - t) * 2.05 for p, t in zip(pos, tgt))
-    aim_camera(cam, pos, tgt, fov, roll, fstop=2.4 if which == 's22' else 3.2)
+        tgt = (tgt[0] - 0.04, tgt[1] - 0.06, tgt[2] - 0.20)
+        pos = tuple(t + (p - t) * 2.95 for p, t in zip(pos, tgt))
+    else:
+        tgt = (tgt[0] + 0.05, tgt[1], tgt[2] - 0.16)
+        pos = tuple(t + (p - t) * 1.42 for p, t in zip(pos, tgt))
+    aim_camera(cam, pos, tgt, fov, roll, fstop=3.2 if which == 's22' else 4.0)
 
 class Bench:
     """Keluarga B + Darto/Rani + ACT-CUP. pose(F) deterministik per frame rencana."""
@@ -1531,7 +1547,7 @@ class Bench:
         self.cup = make_cup('gelas_hero', self.darto.root, scale=1.38)
         # tumpahan air di seprai (lokal Darto)
         self.spill = prim('cyl', 'tumpahan_air', (-0.32, 0.04, 0.652), (0.001, 0.001, 0.004),
-                          mat_glass('tumpahan_mat', alpha=0.62, tint='#8FB8CC'),
+                          mat_glass('tumpahan_mat', alpha=0.35, tint='#B9DCEC'),
                           self.darto.root, vertices=28)
         no_shadow(self.spill)
         self.book = make_book(self.rani.root, (0.02, 0.36, 0.94),
@@ -1543,19 +1559,21 @@ class Bench:
             return Vector((0.45, -0.08, 0.715)), 0.0
         if F <= 2180:
             pos = track(F, [(2094, (0.45, -0.08, 0.715)), (2106, (0.44, 0.02, 0.86)),
-                            (2124, (0.30, 0.18, 1.04)), (2138, (0.05, 0.27, 1.13)),
-                            (2144, (0.0, 0.30, 1.175)), (2170, (0.0, 0.30, 1.175)),
-                            (2180, (-0.16, 0.22, 1.10))])
-            tilt = track(F, [(2094, 0.0), (2138, -0.10), (2146, -0.42), (2170, -0.38),
-                             (2180, -0.15)])
+                            (2124, (0.30, 0.20, 1.02)), (2138, (0.06, 0.34, 1.08)),
+                            (2144, (0.0, 0.385, 1.10)), (2170, (0.0, 0.385, 1.10)),
+                            (2180, (-0.14, 0.30, 1.04))])
+            tilt = track(F, [(2094, 0.0), (2138, -0.08), (2146, -0.30), (2170, -0.27),
+                             (2180, -0.12)])
             pos = Vector(pos)
-            if 2146 <= F <= 2170:  # getar kejang
-                pos.x += 0.006 * math.sin(F * 2.4); pos.z += 0.004 * math.sin(F * 3.1)
+            if 2146 <= F <= 2170:  # tremor halus 5 Hz (per detik, bukan per frame)
+                tt = (F - 2146) / 30.0
+                pos.x += 0.003 * math.sin(tt * 2 * math.pi * 5)
+                pos.z += 0.002 * math.sin(tt * 2 * math.pi * 5 + 1.2)
             return pos, tilt
         # jatuh ke seprai, terguling miring
         t = clamp01((F - 2180) / 11)
         fall = t * t
-        pos = Vector((-0.16 - 0.16 * t, 0.22 - 0.18 * t, 1.10 - 0.42 * fall))
+        pos = Vector((-0.14 - 0.18 * t, 0.30 - 0.26 * t, 1.04 - 0.36 * fall))
         if F > 2191: pos.z = 0.685 + 0.006 * math.sin((F - 2191) * 1.8) * math.exp(-(F - 2191) / 4)
         return pos, -0.15 - 1.25 * smoothstep(t)
     def pose(self, F):
@@ -1565,9 +1583,9 @@ class Bench:
         self.cup['grp'].rotation_euler = (cup_tilt, 0, math.radians(
             track(F, [(2180, 0), (2192, 78), (2202, 82)]) if F > 2180 else 0))
         # riak air saat kejang
-        ripple = 1 + (0.10 * math.sin(F * 2.9) if 2146 <= F <= 2172 else 0)
+        ripple = 1 + (0.05 * math.sin((F - 2146) / 30.0 * 2 * math.pi * 4) if 2146 <= F <= 2172 else 0)
         self.cup['water'].scale = (0.039 * ripple, 0.039 / ripple, 0.030)
-        self.cup['water'].rotation_euler = (0.10 * math.sin(F * 2.2) if 2146 <= F <= 2172 else 0, 0, 0)
+        self.cup['water'].rotation_euler = (0.05 * math.sin((F - 2146) / 30.0 * 2 * math.pi * 4) if 2146 <= F <= 2172 else 0, 0, 0)
         spill_s = 0.001 + 0.13 * smoothstep((F - 2182) / 16)
         self.spill.scale = (spill_s, spill_s * 0.72, 0.004)
         # --- Darto duduk tepi ranjang
@@ -1584,13 +1602,13 @@ class Bench:
             wrist_r = tuple(cup_pos + grip_off)
             gesture_r = 'genggam' if F < 2172 else 'terbuka'
         else:
-            wrist_r = track(F, [(2176, tuple(Vector((-0.16, 0.22, 1.10)) + grip_off)),
+            wrist_r = track(F, [(2176, tuple(Vector((-0.14, 0.30, 1.04)) + grip_off)),
                                 (2186, (0.05, 0.34, 1.06)), (2202, (0.20, 0.30, 1.00))])
             gesture_r = 'terbuka' if F < 2188 else 'kepal'
         expr = ('lelah' if F < 2084 else 'gelisah' if F < 2100 else 'serius' if F < 2146
                 else 'ngeri' if F < 2186 else 'pasrah')
-        if F in (2090, 2091, 2128): expr = 'kedip'
-        head_shake = 2.6 * math.sin(F * 2.7) if 2146 <= F <= 2170 else 0
+        if F in (2090, 2091, 2092, 2127, 2128, 2129): expr = 'kedip'
+        head_shake = 1.1 * math.sin((F - 2146) / 30.0 * 2 * math.pi * 5) if 2146 <= F <= 2170 else 0
         self.darto.pose(dict(
             hip_z=0.64, seated=1.0,
             lean=track(F, [(2076, 7), (2090, 13), (2124, 10), (2146, 13), (2172, 15), (2202, 6)]),
@@ -1614,7 +1632,7 @@ class Bench:
         step_back = 0.10 * smoothstep((F - 2172) / 12)
         self.rani.root.location = (-0.64 + step_back * 0.3, 1.42 + step_back, 0)
         r_expr = 'peduli' if F < 2146 else 'gelisah' if F < 2186 else 'peduli'
-        if F in (2112, 2113): r_expr = 'kedip'
+        if F in (2111, 2112, 2113): r_expr = 'kedip'
         wrist_r_rani = track(F, [(2076, (0.21, 0.33, 1.00)), (2146, (0.21, 0.33, 1.00)),
                                  (2158, (0.16, 0.30, 1.14)), (2202, (0.18, 0.31, 1.08))])
         self.rani.pose(dict(
@@ -1628,21 +1646,18 @@ class Bench:
             ankle_l=(-0.22*self.rani.H, -0.06*self.rani.H, 0.10*self.rani.H),
             ponytail_sway=0.02 * math.sin(F / 30 * 2 * math.pi * 0.5),
             expr=r_expr))
-        # --- set hidup: neon kedip halus, nyala petromak, kipas, hujan, debu, jam
-        flick = 0.94 + 0.06 * math.sin(F * 1.7) * math.sin(F * 0.31)
-        if F in (2150, 2151, 2152): flick *= 0.72
-        self.set['neon'].data.energy = 260 * flick
+        # --- set hidup TANPA flicker glitch: neon stabil, api napas lambat,
+        # kipas pelan, hujan lambat, jarum detik nyata 6deg/dtk
+        self.set['neon'].data.energy = 150
         flame = self.set['petromak']['flame']
-        fs = 1 + 0.13 * math.sin(F * 2.3) + 0.07 * math.sin(F * 5.1)
+        fs = 1 + 0.035 * math.sin(F / 30.0 * 2 * math.pi * 0.8)
         flame.scale = (0.026 * (2 - fs) * 0.92, 0.026 * 0.92, 0.052 * fs)
-        self.set['petro_light'].data.energy = 26 * (0.92 + 0.10 * math.sin(F * 2.3 + 1))
-        self.set['fan_blades'].rotation_euler = (0, F * 0.85, 0)
-        self.set['rain'].location = (0, 0, -((F * 0.055) % 0.85))
-        self.set['dust'].location = (0.03 * math.sin(F / 30 * 0.7), 0,
-                                     0.02 * math.sin(F / 30 * 0.43 + 2))
+        self.set['petro_light'].data.energy = 55 * (1 + 0.025 * math.sin(F / 30.0 * 2 * math.pi * 0.8 + 1))
+        self.set['fan_blades'].rotation_euler = (0, F * 0.22, 0)
+        self.set['rain'].location = (0, 0, -(((F - 2076) * 0.018) % 0.85))
         hands = self.set['clock_hands']
-        hands['detik'].rotation_euler = (0, 0, -math.radians((F - 2076) * 6 % 360))
-        hands['menit'].rotation_euler = (0, 0, -math.radians(38 + (F - 2076) * 0.1))
+        hands['detik'].rotation_euler = (0, 0, -math.radians((F - 2076) / 30.0 * 6 % 360))
+        hands['menit'].rotation_euler = (0, 0, -math.radians(38 + (F - 2076) / 30.0 * 0.1))
         hands['jam'].rotation_euler = (0, 0, -math.radians(305))
         # socket kontak untuk lint
         wrist_world = self.darto.root.matrix_world @ self.darto.wrist_r_pos
