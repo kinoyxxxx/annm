@@ -620,7 +620,7 @@ class Character:
         bpy.context.collection.objects.link(grp); grp.parent = self.root
         if key == 'darto':   # sandal jepit 3D hijau: sol + tali Y
             sole = rounded_box(f"sandal_sol_{side}", (0, 0.05*H, 0.018*H),
-                               (0.165*H, 0.42*H, 0.035*H), cel_mat('sandal', '#2E7D4F'), grp)
+                               (0.145*H, 0.37*H, 0.028*H), cel_mat('sandal', '#2E6B45'), grp)
             add_outline(sole, 0.006)
             strap = Tube(f"sandal_tali_{side}", cel_mat('sandal_tali', '#256B42'), grp, outline=0.004)
             strap.set([(0, 0.24*H, 0.03*H), (0, 0.16*H, 0.11*H), (-0.085*H, 0.02*H, 0.035*H)],
@@ -809,7 +809,7 @@ class Character:
             pole = Vector((side * 0.8, -0.55, -0.35))
             T, E = ik_elbow(S, T, armL * 0.52, armL * 0.48, pole)
             # diameter tabung ~0.06H (spesifikasi 0.045H, dibesarkan sedikit agar terbaca di ponsel)
-            tube.set([tuple(S), tuple(E), tuple(T)], [0.052*H, 0.034*H, 0.026*H], split_v=0.30)
+            tube.set([tuple(S), tuple(E), tuple(T)], [0.052*H, 0.034*H, 0.026*H], split_v=0.46)
             fdir = p.get(f'finger_{nm}', (side * 0.15, 0.25, -1))
             pnorm = p.get(f'palm_{nm}', (-side * 0.85, 0.3, 0.1))
             orient_hand(hand, T, fdir, pnorm)
@@ -1110,8 +1110,7 @@ def make_cup(name, parent, scale=1.0):
     prim('torus', name + '_bibir', (0, 0, 0.058), (1, 1, 0.5),
          mat_color('bibir_gelas', '#EAF6FA', rough=0.15), grp,
          major_radius=0.0435, minor_radius=0.0035, major_segments=36, minor_segments=8)
-    prim('cyl', name + '_dasar', (0, 0, -0.052), (0.036, 0.036, 0.006),
-         mat_color('dasar_gelas', '#DCEEF4', rough=0.2), grp, vertices=32)
+    pass  # dasar gelas: profil lathe sudah tertutup
     grp.scale = (scale,)*3
     return {'grp': grp, 'water': water}
 
@@ -1203,7 +1202,7 @@ def build_set_b():
         prim('cyl', f"rel_ranjang_{y}", (-0.5, y, 0.46), (0.022, 0.022, 1.02), iron, bed,
              rot=(0, math.radians(90), 0), vertices=12)
     mattress = rounded_box('kasur_ranjang', (-0.5, 0.78, 0.545), (2.0, 0.94, 0.17),
-                           mat_tex('kasur_mat', 'seprai.png', rough=0.9, tint='#D8CDB8'), bed, bevel=0.30)
+                           mat_color('kasur_mat', '#CBB99B', rough=0.95, noise_scale=5, var=0.06), bed, bevel=0.30)
     # seprai: grid berlipat menjuntai di tepi depan
     verts, faces, uvs = [], [], []
     nx, ny = 44, 26
@@ -1230,8 +1229,8 @@ def build_set_b():
                          mat_color('bantal_mat', '#DCD2BE', rough=0.95, noise_scale=10), bed,
                          rot=(0, math.radians(-6), math.radians(4)), bevel=0.42)
     # nampan + gelas hero di ranjang sisi kanan Darto (diisi ACT-CUP)
-    tray = rounded_box('nampan_gelas', (-0.70, 0.50, 0.655), (0.30, 0.24, 0.018),
-                       mat_color('nampan_mat', '#8A9BA3', rough=0.35, metallic=0.7), bed)
+    tray = rounded_box('nampan_gelas', (-0.72, 0.52, 0.652), (0.24, 0.19, 0.014),
+                       mat_tex('kayu_mat', 'kayu.png', rough=0.7), bed)
     # ---- meja samping + teko + gelas + petromak
     tbl = bpy.data.objects.new('meja_samping', None)
     bpy.context.collection.objects.link(tbl); tbl.parent = root; tbl.location = (-1.30, 0.24, 0)
@@ -1336,7 +1335,7 @@ def build_set_b():
              rot=(math.radians(9), 0, 0), vertices=5)
     # ---- tiang infus FG kiri + kantong
     iv = bpy.data.objects.new('tiang_infus', None)
-    bpy.context.collection.objects.link(iv); iv.parent = root; iv.location = (0.62, -0.85, 0)
+    bpy.context.collection.objects.link(iv); iv.parent = root; iv.location = (1.25, -1.35, 0)
     prim('cyl', 'tiang_infus_batang', (0, 0, 1.0), (0.016, 0.016, 1.0), iron, iv, vertices=14)
     for a in range(4):
         ang = a * math.pi / 2 + 0.4
@@ -1355,7 +1354,7 @@ def build_set_b():
     import math as _m
     cdir = Vector((0.63, 0.77, 0)).normalized()       # arah kanan layar dunia
     cperp = Vector((-0.77, 0.63, 0)).normalized()     # arah pandang kamera
-    ccen = Vector((1.05, 0.10, 0))
+    ccen = Vector((1.85, -0.55, 0))
     rail = Tube('rel_tirai', iron, root, outline=None)
     rail.set([tuple(ccen - cdir*0.34 + Vector((0, 0, 2.42))),
               tuple(ccen + cdir*0.34 + Vector((0, 0, 2.42)))], [0.016, 0.016])
@@ -1398,7 +1397,7 @@ def build_set_b():
     gh = Tube('gagang_gayung', mat_color('gayung_merah', '#C0392B', rough=0.55), bucket, outline=None)
     gh.set([(0.10, 0.05, 0.36), (0.20, 0.10, 0.44), (0.27, 0.13, 0.46)], [0.011]*3)
     fan = bpy.data.objects.new('kipas_meja', None)
-    bpy.context.collection.objects.link(fan); fan.parent = root; fan.location = (-0.38, 1.58, 0)
+    bpy.context.collection.objects.link(fan); fan.parent = root; fan.location = (-1.95, 1.62, 0)
     rounded_box('meja_kipas', (0, 0, 0.40), (0.55, 0.45, 0.80), wood_g, fan)
     prim('cyl', 'kaki_kipas', (0, 0, 0.90), (0.09, 0.09, 0.10),
          mat_color('kipas_mat', '#D8D2C2', rough=0.5), fan, vertices=20)
@@ -1408,8 +1407,8 @@ def build_set_b():
     bpy.context.collection.objects.link(blades); blades.parent = fan
     blades.location = (0, -0.10, 1.24); S['fan_blades'] = blades
     for i in range(3):
-        b = prim('sphere', f"baling_{i}", (0, 0, 0), (0.085, 0.012, 0.16),
-                 mat_color('baling_mat', '#B9C4C9', rough=0.4), blades, segments=18, ring_count=12)
+        b = prim('sphere', f"baling_{i}", (0, 0, 0), (0.070, 0.010, 0.13),
+                 mat_color('baling_mat', '#8A9299', rough=0.4), blades, segments=18, ring_count=12)
         b.location = (0.13*math.cos(i*2.09), 0, 0.13*math.sin(i*2.09))
         b.rotation_euler = (0, -i*2.09, math.radians(28))
     for r in (0.24, 0.17, 0.10):
@@ -1425,7 +1424,7 @@ def build_set_b():
              mat_tex('label_mat', 'label_botol.png', rough=0.85), root,
              rot=(math.radians(90), 0, 0))
     tens = bpy.data.objects.new('tensimeter', None)
-    bpy.context.collection.objects.link(tens); tens.parent = root; tens.location = (0.18, 0.72, 0)
+    bpy.context.collection.objects.link(tens); tens.parent = root; tens.location = (0.72, 1.05, 0)
     rounded_box('meja_tensi', (0, 0, 0.34), (0.44, 0.36, 0.68), wood_m, tens)
     rounded_box('kotak_tensi', (0, 0, 0.72), (0.30, 0.22, 0.07),
                 mat_color('tensi_mat', '#2A2E33', rough=0.5), tens)
@@ -1542,7 +1541,7 @@ class Bench:
         self.darto.root.location = (-0.25, 0.42, 0)
         self.darto.root.rotation_euler = (0, 0, math.radians(180))
         self.rani = Character('rani')
-        self.rani.root.location = (-0.64, 1.42, 0)
+        self.rani.root.location = (-0.98, 1.38, 0)
         self.rani.root.rotation_euler = (0, 0, math.radians(167))
         self.cup = make_cup('gelas_hero', self.darto.root, scale=1.38)
         # tumpahan air di seprai (lokal Darto)
@@ -1626,11 +1625,11 @@ class Bench:
                              (2202, (-0.4, -0.6, -0.4))]),
             wrist_l=(-0.40, 0.18, 0.66), gesture_l='datar',
             finger_l=(-0.15, 1, -0.25), palm_l=(0.2, 0.1, -1),
-            ankle_r=(0.21*H, 0.94*H, 0.10*H), ankle_l=(-0.23*H, 0.90*H, 0.10*H),
+            ankle_r=(0.26*H, 0.80*H, 0.10*H), ankle_l=(-0.28*H, 0.76*H, 0.10*H),
             foot_yaw_r=6, foot_yaw_l=-8, expr=expr))
         # --- Rani berdiri sisi seberang, buku register, tanpa tangan dekat wajah
         step_back = 0.10 * smoothstep((F - 2172) / 12)
-        self.rani.root.location = (-0.64 + step_back * 0.3, 1.42 + step_back, 0)
+        self.rani.root.location = (-0.98 + step_back * 0.3, 1.38 + step_back, 0)
         r_expr = 'peduli' if F < 2146 else 'gelisah' if F < 2186 else 'peduli'
         if F in (2111, 2112, 2113): r_expr = 'kedip'
         wrist_r_rani = track(F, [(2076, (0.21, 0.33, 1.00)), (2146, (0.21, 0.33, 1.00)),
