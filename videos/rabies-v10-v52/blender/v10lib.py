@@ -1093,13 +1093,13 @@ def track(F, points):
 def make_cup(name, parent, scale=1.0):
     grp = bpy.data.objects.new(name, None)
     bpy.context.collection.objects.link(grp); grp.parent = parent
-    glass = mat_glass('gelas_kaca', alpha=0.10, tint='#EEF6F8')
+    glass = mat_glass('gelas_kaca', alpha=0.20, tint='#DCEEF4')
     prof = profile_smooth([(0.001, -0.055), (0.034, -0.055), (0.038, -0.02),
                            (0.042, 0.03), (0.044, 0.058)], 16)
     body = lathe(name + '_badan', prof, glass, grp, sides=36)
     no_shadow(body)
     water = prim('cyl', name + '_air', (0, 0, 0.028), (0.039, 0.039, 0.030),
-                 mat_glass('air_gelas', alpha=0.42, tint='#C4E2F2'), grp, vertices=32)
+                 mat_glass('air_gelas', alpha=0.60, tint='#8FC0DC'), grp, vertices=32)
     no_shadow(water)
     prim('torus', name + '_bibir', (0, 0, 0.058), (1, 1, 0.5), glass, grp,
          major_radius=0.0435, minor_radius=0.0035, major_segments=36, minor_segments=8)
@@ -1596,7 +1596,7 @@ class Bench:
             lean=track(F, [(2076, 7), (2090, 13), (2124, 10), (2146, 13), (2172, 15), (2202, 6)]),
             torso_yaw=track(F, [(2076, -4), (2092, -14), (2124, -6), (2146, 0), (2202, 7)]),
             torso_roll=track(F, [(2076, 0), (2092, 5), (2146, 0), (2202, -3)]),
-            head_yaw=track(F, [(2076, -16), (2092, -26), (2124, -12), (2146, 0), (2172, 6),
+            head_yaw=track(F, [(2076, -12), (2092, -18), (2124, -9), (2146, 0), (2172, 6),
                                (2202, 26)]) + head_shake,
             head_pitch=track(F, [(2076, -8), (2092, -14), (2124, -6), (2146, 4), (2172, -4),
                                  (2202, -12)]),
