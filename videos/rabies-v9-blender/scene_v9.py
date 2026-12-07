@@ -221,7 +221,7 @@ def build_brain(loc=(0, 0, 1.3), scale=1.0, infect=0.0):
     tex.inputs["Detail"].default_value = 6.0
     tex.inputs["Roughness"].default_value = 0.85
     ramp = nt.nodes.new("ShaderNodeValToRGB")
-    healthy = srgb("#7FD8C8")
+    healthy = srgb("#D9A0A6")
     sick = srgb("#B02030")
     dark = srgb("#3A1420")
     ramp.color_ramp.elements[0].color = dark
@@ -296,7 +296,7 @@ def build_dog(loc=(0, 0.4, 0), scale=1.0):
 
 
 # ---------- set diorama ----------
-def room(wall="#26313D", floor="#3A2A1C", w=7.0, d=5.0, h=3.4,
+def room(wall="#26313D", floor="#3A2A1C", w=7.0, d=5.0, h=4.6,
          wall_noise=0.35, floor_noise=0.4):
     fm = mat("Floor", floor, rough=0.6, noise=floor_noise, noise_scale=4)
     wm = mat("Wall", wall, rough=0.9, noise=wall_noise, noise_scale=5)
@@ -307,10 +307,10 @@ def room(wall="#26313D", floor="#3A2A1C", w=7.0, d=5.0, h=3.4,
     return wm, fm
 
 
-def planks(wall_z=1.7):
+def planks(wall_z=2.3):
     m = mat("Plank", "#4A3626", rough=0.85, noise=0.45, noise_scale=3)
     for i in range(15):
-        box((-2.8 + i * 0.4, 2.28, wall_z), (0.37, 0.06, 3.4), m)
+        box((-2.8 + i * 0.4, 2.28, wall_z), (0.37, 0.06, 4.6), m)
 
 
 def table(loc=(0, 0.2, 0), top="#5A4030", r=0.55):
@@ -492,7 +492,7 @@ def build_alley(dawn=False):
                 (0.5, 0.56, 0.025), bm)
     # tembok belakang + rumah
     wall = mat("AlleyWall", "#C9B49A", rough=0.92, noise=0.45, noise_scale=6)
-    plane((0, 2.6, 1.7), (11, 3.4), wall, rot=(R(90), 0, 0))
+    plane((0, 2.6, 2.3), (11, 4.6), wall, rot=(R(90), 0, 0))
     for hx, hc in ((-2.9, "#A85B3F"), (0.4, "#7A8E6B"), (3.1, "#B08954")):
         box((hx, 2.35, 1.35), (2.2, 0.5, 2.7),
             mat("House" + hc, hc, rough=0.9, noise=0.4))
@@ -871,7 +871,7 @@ def build_book():
 
 
 def macro_base(bg="#0E1A24", floor_col="#16222E"):
-    plane((0, 3.2, 1.6), (12, 6), mat("MacroBG", bg, rough=1.0, noise=0.4,
+    plane((0, 3.2, 2.2), (14, 8), mat("MacroBG", bg, rough=1.0, noise=0.4,
                                       noise_scale=3), rot=(R(90), 0, 0))
     plane((0, 1.0, -0.02), (12, 7), mat("MacroFloor", floor_col, rough=0.9,
                                          noise=0.5, noise_scale=5))
@@ -892,8 +892,8 @@ def build_organs():
     pink = mat("OrganPink", "#E88CA0", rough=0.4, emit="#D86B8A", emit_s=0.5,
                noise=0.3)
     # jantung, paru, hati, ginjal di depan siluet
-    sph((-0.28, 0.25, 1.62), (0.17, 0.13, 0.2), pink, name="heart")
-    cone((-0.28, 0.25, 1.38), 0.13, 0.02, 0.24, pink, rot=(R(180), 0, 0))
+    sph((-0.3, 0.25, 1.5), (0.15, 0.12, 0.18), pink, name="heart")
+    cone((-0.3, 0.25, 1.28), 0.11, 0.02, 0.22, pink, rot=(R(180), 0, 0))
     sph((-0.62, 0.3, 1.66), (0.24, 0.14, 0.34), mint, name="lung_l")
     sph((0.62, 0.3, 1.66), (0.24, 0.14, 0.34), mint, name="lung_r")
     sph((0.3, 0.28, 1.18), (0.34, 0.14, 0.16),
@@ -909,8 +909,8 @@ def build_organs():
 
 def build_brain_set(infect0=0.0):
     macro_base("#101826", "#141E2A")
-    build_brain((0, 0.15, 1.32), scale=1.55, infect=infect0)
-    build_virus((0, -0.35, 0.55), scale=0.8)
+    build_brain((0, 0.15, 1.38), scale=1.35, infect=infect0)
+    build_virus((0, -0.35, 0.55), scale=1.05)
     dust(56, col="#CFE0F2")
     light("POINT", (-1.9, -1.7, 2.5), 130, "#FFE2C8", name="brain_key")
     light("SUN", (3.2, 2.6, 2.4), 0.8, "#8FB4D8", rot=(R(54), 0, R(134)))
@@ -1054,10 +1054,12 @@ def build_map():
                    mat(f"AbCap{i}", "#2F5D8E", rough=0.7))
         for p in (stem, arm_l, arm_r, cap):
             p.parent = grp
+        grp.scale=(0.01,0.01,0.01)
         OBJS["antibodies"].append(grp)
     bam = mat("Barrier", "#B89A5E", rough=0.85, noise=0.4)
-    cyl((-0.28, 0.32, 0.72), 0.035, 0.95, bam, rot=(0, R(90), 0), verts=10,
+    bar0 = cyl((-0.28, 0.32, 0.72), 0.035, 0.95, bam, rot=(0, R(90), 0), verts=10,
         name="barrier")
+    bar0.scale = (0.01, 0.01, 0.01)
     light("POINT", (-1.9, -1.8, 2.6), 140, "#D8F2E8", name="map_key")
     light("SUN", (3.0, 2.5, 2.6), 0.6, "#8FD3FF", rot=(R(52), 0, R(132)))
     dust(40, col="#CFE8F5")
@@ -1443,7 +1445,7 @@ def update_shot(shot, t):
             c.location.x = -2.1 + ((i % 12) * 0.37 + t * 1.5) % 4.4
     elif shot == 11 and v:
         u = ease(t)
-        v.location = (0, SH.L(-0.55, 0.62, u), 1.25)
+        v.location = (0, SH.L(-0.85, 0.35, u), 1.25)
         v.rotation_euler = (R(90), 0, 0)
         s = 0.85 - u * 0.25
         v.scale = (s, s, s)
@@ -1461,12 +1463,14 @@ def update_shot(shot, t):
             v.rotation_euler = (R(-24), 0, 0)
         if shot == 35:
             for j, ab in enumerate(OBJS.get("antibodies", [])):
+                ab.scale = (1, 1, 1)
                 au = SH.seg(t, 0.15 + j * 0.07, 0.55 + j * 0.07)
                 ab.location = (SH.L(-0.75 + j * 0.16, -0.52 + j * 0.13, au),
                                SH.L(0.1, 0.3, au), 0.62 + (j % 2) * 0.14)
                 ab.rotation_euler = (0, 0, R(math.sin(t * 20 + j) * 7))
             bar = OBJS.get("barrier")
             if bar:
+                bar.scale = (1, 1, 1)
                 bar.location.z = SH.L(1.55, 0.98, SH.seg(t, 0.45, 0.75))
     elif shot == 13:
         pass  # papan bulan di scene statis; cahaya berubah via key
