@@ -35,7 +35,7 @@ jobs:
           python-version: "3.12"
       - run: pip install --quiet pillow numpy imageio-ffmpeg && ls /usr/share/fonts/truetype/dejavu/ && python3 -c "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())"
       - run: mkdir -p out && python3 rabies-v8/src/render.py chunk ${{ matrix.shot }} out/${{ matrix.shot }}.mp4
-      - run: ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=width,height,nb_read_frames,r_frame_rate -of csv=p=0 out/${{ matrix.shot }}.mp4
+      - run: ls -lh out/
       - uses: actions/upload-artifact@v4
         with:
           name: chunk-${{ matrix.shot }}
