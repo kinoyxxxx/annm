@@ -868,7 +868,7 @@ class Dog:
         self.body = prim('sphere', 'badan_anjing', (0, 0, 0.44), (0.20, 0.34, 0.21), fur, root,
                          segments=36, ring_count=24)
         add_outline(self.body, 0.009)
-        prim('sphere', 'dada_anjing', (0, 0.24, 0.36), (0.15, 0.16, 0.17), cream, root,
+        prim('sphere', 'dada_anjing', (0, 0.21, 0.35), (0.125, 0.14, 0.15), cream, root,
              segments=28, ring_count=18)
         self.head_grp = bpy.data.objects.new("kepala_anjing_grp", None)
         bpy.context.collection.objects.link(self.head_grp); self.head_grp.parent = root
@@ -884,9 +884,9 @@ class Dog:
         for s in (-1, 1):
             prim('sphere', f"mata_anjing_{s}", (s*0.085, 0.155, 0.055), (0.026,)*3, dark,
                  self.head_grp, segments=14, ring_count=10)
-            ear = prim('cone', f"telinga_anjing_{s}", (s*0.17, -0.02, 0.02), (0.085, 0.05, 0.17),
+            ear = prim('cone', f"telinga_anjing_{s}", (s*0.175, -0.03, -0.02), (0.075, 0.038, 0.15),
                        cel_mat('telinga_anjing', '#A87B42'), self.head_grp,
-                       rot=(math.radians(12), math.radians(s*38), 0), vertices=18)
+                       rot=(math.radians(168), math.radians(s*24), 0), vertices=18)
             add_outline(ear, 0.006)
         self.legs = []
         for sx, sy in ((1, 0.22), (-1, 0.22), (1, -0.24), (-1, -0.24)):
