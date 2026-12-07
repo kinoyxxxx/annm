@@ -241,25 +241,40 @@ def transparent_mat():
     _mats['transparan_hull'] = m; return m
 
 def add_outline(obj, thickness=0.010):
-    """Inverted hull: salinan mesh sama + solidify + material backface hitam."""
-    hull = bpy.data.objects.new(obj.name + "_kontur", obj.data)
+    """Inverted hull klasik: salinan mesh digeser sepanjang normal verteks,
+    normal dibalik, material hitam backface-culling. Tanpa solidify/transparan
+    (solidify+transparan menutup karakter di Eevee Next)."""
+    hull = bpy.data.objects.new(obj.name + "_kontur", obj.data.copy())
     hull.parent = obj.parent
     hull.location = obj.location; hull.rotation_euler = obj.rotation_euler
     hull.scale = obj.scale
     bpy.context.collection.objects.link(hull)
-    # material kontur saja di hull: pakai slot override lewat material link object
-    hull.data = obj.data.copy()
-    hull.data.materials.clear()
-    hull.data.materials.append(transparent_mat())   # muka asli: tak terlihat
-    hull.data.materials.append(outline_mat())       # shell luar: kontur
-    mod = hull.modifiers.new("hull", 'SOLIDIFY')
-    mod.thickness = thickness; mod.offset = 1.0
-    mod.use_flip_normals = True
-    mod.material_offset = 1
-    try: mod.material_offset_rim = 1
-    except Exception: pass
+    me = hull.data
+    me.materials.clear(); me.materials.append(outline_mat())
+    for p in me.polygons: p.material_index = 0
+    me.update()
+    normals = [v.normal.copy() for v in me.vertices]
+    if me.shape_keys:
+        for kb in me.shape_keys.key_blocks:
+            for i, v in enumerate(kb.data):
+                v.co = v.co + normals[i] * thickness
+    for i, v in enumerate(me.vertices):
+        v.co = v.co + normals[i] * thickness
+    me.flip_normals()
+    me.update()
+    hull['hull_thickness'] = thickness
     no_shadow(hull)
     return hull
+
+def update_hull(base_obj, hull):
+    """Perbarui hull dinamis (tabung/bell) dari verteks + normal mesh dasar."""
+    if hull is None: return
+    t = hull.get('hull_thickness', 0.01)
+    bm, hm = base_obj.data, hull.data
+    bm.update()
+    for i, v in enumerate(bm.vertices):
+        hm.vertices[i].co = v.co + v.normal * t
+    hm.update()
 
 def sync_outline(obj, hull):
     hull.location = obj.location; hull.rotation_euler = obj.rotation_euler
@@ -334,16 +349,12 @@ class Tube:
         me = self.obj.data
         for i, v in enumerate(verts): me.vertices[i].co = v
         me.update()
-        if self.hull:  # hull berbagi salinan: salin koordinat
-            hm = self.hull.data
-            for i, v in enumerate(verts): hm.vertices[i].co = v
-            hm.update()
+        update_hull(self.obj, self.hull)
         if self.mat2 and split_v is not None:
             for p in me.polygons:
                 vs = [uvs[vi][1] for vi in p.vertices]
                 p.material_index = 0 if sum(vs) / len(vs) < split_v else 1
-            if self.hull:
-                for p in self.hull.data.polygons: p.material_index = 0
+
 
 def lathe(name, profile, mat, parent=None, sides=36, scale_xy=(1, 1), uv_repeat=(1, 1)):
     """profile: [(r, z), ...] dari bawah ke atas."""
@@ -687,9 +698,9 @@ class Character:
                 a = 2 * math.pi * k / sides
                 fold = 1 + 0.035 * math.sin(a * 9 + t * 2)
                 verts.append((r * fold * math.cos(a), cy + r * 0.72 * fold * math.sin(a), cz - seated * t * 0.20*H * max(0.0, math.sin(a))))
-        for ob in (bell['obj'], bell['hull']):
-            for i, v in enumerate(verts): ob.data.vertices[i].co = v
-            ob.data.update()
+        for i, v in enumerate(verts): bell['obj'].data.vertices[i].co = v
+        bell['obj'].data.update()
+        update_hull(bell['obj'], bell['hull'])
 
     def _rani_extra(self):
         H = self.H
@@ -1084,13 +1095,13 @@ def track(F, points):
 def make_cup(name, parent, scale=1.0):
     grp = bpy.data.objects.new(name, None)
     bpy.context.collection.objects.link(grp); grp.parent = parent
-    glass = mat_glass('gelas_kaca', alpha=0.20)
+    glass = mat_glass('gelas_kaca', alpha=0.13, tint='#E4F0F4')
     prof = profile_smooth([(0.001, -0.055), (0.034, -0.055), (0.038, -0.02),
                            (0.042, 0.03), (0.044, 0.058)], 16)
     body = lathe(name + '_badan', prof, glass, grp, sides=36)
     no_shadow(body)
     water = prim('cyl', name + '_air', (0, 0, 0.028), (0.039, 0.039, 0.030),
-                 mat_glass('air_gelas', alpha=0.72, tint='#7FB2D4'), grp, vertices=32)
+                 mat_glass('air_gelas', alpha=0.58, tint='#A8CCE4'), grp, vertices=32)
     no_shadow(water)
     prim('torus', name + '_bibir', (0, 0, 0.058), (1, 1, 0.5), glass, grp,
          major_radius=0.0435, minor_radius=0.0035, major_segments=36, minor_segments=8)
@@ -1333,15 +1344,15 @@ def build_set_b():
     tube_iv.set([(0.15, 0, 1.66), (0.19, 0.02, 1.30), (0.13, 0.05, 0.95), (0.22, 0.10, 0.70)],
                 [0.0045]*4)
     # ---- tirai hijau FG kanan di rel
-    prim('cyl', 'rel_tirai', (1.20, -0.60, 2.42), (0.016, 0.016, 0.85), iron, root,
+    prim('cyl', 'rel_tirai', (1.46, -0.70, 2.42), (0.016, 0.016, 0.85), iron, root,
          rot=(math.radians(90), 0, 0), vertices=12)
     verts, faces, uvs = [], [], []
     nu, nv = 30, 16
     for j in range(nv + 1):
         v = j / nv; z = 2.40 - v * 1.95
         for i in range(nu + 1):
-            u = i / nu; y = -0.88 + u * 0.58
-            x = 1.20 + 0.085 * math.sin(u * 30) * (0.55 + 0.45 * v) + 0.05 * v
+            u = i / nu; y = -0.98 + u * 0.52
+            x = 1.46 + 0.085 * math.sin(u * 30) * (0.55 + 0.45 * v) + 0.05 * v
             verts.append((x, y, z)); uvs.append((u * 2, v * 1.6))
     for j in range(nv):
         for i in range(nu):
@@ -1351,7 +1362,7 @@ def build_set_b():
                        mat_tex('tirai_mat', 'tirai_hijau.png', rough=0.95, bump=0.5), root, uvs)
     sol = curtain.modifiers.new('tebal', 'SOLIDIFY'); sol.thickness = 0.006
     for i in range(9):
-        prim('torus', f"cincin_tirai_{i}", (1.20, -0.85 + i*0.065, 2.42), (1, 1, 1), iron, root,
+        prim('torus', f"cincin_tirai_{i}", (1.46, -0.95 + i*0.06, 2.42), (1, 1, 1), iron, root,
              rot=(0, math.radians(90), 0), major_radius=0.032, minor_radius=0.006,
              major_segments=16, minor_segments=6)
     # ---- bangku panjang + ember gayung + kipas meja + rak dinding
@@ -1499,8 +1510,8 @@ def bench_camera(cam, F, which):
     pos = tuple(a + b for a, b in zip(pos, off))
     tgt = tuple(a + b for a, b in zip(tgt, off))
     if which == 's22':
-        tgt = (tgt[0] - 0.02, tgt[1] - 0.10, tgt[2] - 0.04)
-        pos = tuple(t + (p - t) * 1.52 for p, t in zip(pos, tgt))
+        tgt = (tgt[0] - 0.06, tgt[1] - 0.10, tgt[2] - 0.13)
+        pos = tuple(t + (p - t) * 2.05 for p, t in zip(pos, tgt))
     aim_camera(cam, pos, tgt, fov, roll, fstop=2.4 if which == 's22' else 3.2)
 
 class Bench:
