@@ -55,7 +55,7 @@ def job_g0(key, outdir):
         shot('sudut_samping', 262, (0, -dist, tz + 0.12), (0, 0, tz))
         for e in EXPR5[key]:
             pose_std(e)
-            shot(f'ekspresi_{e}', 180, (0.22, -1.02, head_z + 0.04), (0, 0, head_z), fov=27, fstop=3.2)
+            shot(f'ekspresi_{e}', 180, (0.20, -1.28, head_z + 0.03), (0, 0, head_z - 0.02), fov=27, fstop=3.2)
         for g in GESTURE_ORDER:
             p = standing_pose(char); p['expr'] = 'netral'
             p['wrist_r'] = (0.55*H, 0.58*H, 1.04 if key != 'dito' else 0.88)
@@ -73,9 +73,13 @@ def job_g0(key, outdir):
         for i in range(8):
             shot(f'turntable_{i}', 180 + i * 45, (0, -dist, tz + 0.12), (0, 0, tz))
         # siluet: film transparan
+        for o in bpy.data.objects:
+            if o.name in ('cyclorama_studio', 'lantai_studio'): o.hide_render = True
         bpy.context.scene.render.film_transparent = True
         shot('siluet_alpha', 180, (0, -dist, tz + 0.12), (0, 0, tz))
         bpy.context.scene.render.film_transparent = False
+        for o in bpy.data.objects:
+            if o.name in ('cyclorama_studio', 'lantai_studio'): o.hide_render = False
         pose_std('gelisah' if key == 'darto' else 'peduli' if key == 'rani' else 'ceria')
         lint = scene_lint(cam, f'g0_{key}', depth_check=False)
     elif key == 'anjing':
@@ -97,9 +101,13 @@ def job_g0(key, outdir):
         dog.pose(phase=0.3, walk=1.0, wag=0.4); shot('pose_jalan', 196)
         dog.pose()
         for i in range(8): shot(f'turntable_{i}', 180 + i * 45)
+        for o in bpy.data.objects:
+            if o.name in ('cyclorama_studio', 'lantai_studio'): o.hide_render = True
         bpy.context.scene.render.film_transparent = True
         shot('siluet_alpha', 180)
         bpy.context.scene.render.film_transparent = False
+        for o in bpy.data.objects:
+            if o.name in ('cyclorama_studio', 'lantai_studio'): o.hide_render = False
         lint = scene_lint(cam, 'g0_anjing', depth_check=False)
     else:  # peluru
         pel = Peluru(0.52); root = pel.root; root.location = (0, 0, 0.72)
@@ -119,9 +127,13 @@ def job_g0(key, outdir):
         pel.set_stealth(False)
         shot('pose_diam', 0); shot('pose_jalan', 55, rotx=24)
         for i in range(8): shot(f'turntable_{i}', i * 45)
+        for o in bpy.data.objects:
+            if o.name in ('cyclorama_studio', 'lantai_studio'): o.hide_render = True
         bpy.context.scene.render.film_transparent = True
         shot('siluet_alpha', 0)
         bpy.context.scene.render.film_transparent = False
+        for o in bpy.data.objects:
+            if o.name in ('cyclorama_studio', 'lantai_studio'): o.hide_render = False
         lint = scene_lint(cam, 'g0_peluru', depth_check=False)
     # lampu set contoh (studio gelap petromak + rim bulan)
     delete_studio(); build_studio(dark=True)
