@@ -84,8 +84,8 @@ SHOTS[7] = dict(set="alley", actors=[
 # S08 makro betis + kalender
 SHOTS[8] = dict(set="calf", actors=[
     actor("darto", 2.6, lambda t: (0, 0.7, -1.15), P("stand", "netral"))],
-    cam=cam((0, -1.7, 0.75), (0, -1.45, 0.75), (0, 0.5, 0.62),
-            (0, 0.5, 0.62), 30, 28))
+    cam=cam((0.35, -1.5, 0.42), (0.3, -1.3, 0.4), (-0.1, 0.5, 0.3),
+            (-0.1, 0.5, 0.3), 30, 28))
 # S09 selam bawah kulit
 SHOTS[9] = dict(set="skin", actors=[],
                 cam=cam((0, -2.4, 1.9), (0.55, -1.6, 0.9), (0, 0.2, 1.0),
@@ -133,8 +133,8 @@ SHOTS[16] = dict(set="home", actors=[
 SHOTS[17] = dict(set="calf", actors=[
     actor("darto", 2.6, lambda t: (0, 0.7, -1.15),
           lambda t: ("rub", t * 5, "wince"))],
-    cam=cam((0.55, -1.8, 0.8), (0.3, -1.5, 0.75), (0, 0.5, 0.62),
-            (0, 0.5, 0.62), 30, 28))
+    cam=cam((0.6, -1.55, 0.45), (0.42, -1.35, 0.42), (-0.08, 0.5, 0.3),
+            (-0.08, 0.5, 0.3), 30, 28))
 # S18 berbaring menunggu, cahaya bergerak
 SHOTS[18] = dict(set="home_bed", actors=[
     actor("darto", 1.72, lambda t: (-0.1, 1.0, 0.42), P("sleep", "pasrah"))],
@@ -153,14 +153,14 @@ SHOTS[20] = dict(set="pos_ext", actors=[
             (0.2, 1.2, 1.55), 40, 36))
 # S21 ACT-CUP sudut 1
 SHOTS[21] = dict(set="pos", actors=[
-    actor("darto", 1.72, lambda t: (-0.35, 0.9, 0.18),
+    actor("darto", 1.72, lambda t: (-0.35, 0.68, 0.3),
           lambda t: ("sit", 0, "lelah") if t < 0.45 else ("sit_hold", 0, "gelisah")),
     actor("rani", 1.66, lambda t: (0.85, 1.15, 0), P("stand_hold", "peduli"))],
     cam=cam((2.2, -2.1, 1.5), (1.9, -1.8, 1.42), (-0.1, 0.8, 1.1),
             (-0.15, 0.8, 1.15), 38, 34))
 # S22 ACT-CUP sudut 2 CU
 SHOTS[22] = dict(set="pos", actors=[
-    actor("darto", 1.72, lambda t: (-0.35, 0.9, 0.18),
+    actor("darto", 1.72, lambda t: (-0.35, 0.68, 0.3),
           lambda t: ("sit_drink", 0, "fear") if t < 0.55 else ("fear", 0, "fear"))],
     cam=cam((0.45, -1.15, 1.5), (0.38, -1.05, 1.48), (-0.3, 0.85, 1.35),
             (-0.32, 0.85, 1.32), 30, 28))
@@ -207,10 +207,10 @@ SHOTS[29] = dict(set="wash", actors=[
             (0.05, 0.6, 0.75), 36, 32))
 # S30 makro cuci sabun betis
 SHOTS[30] = dict(set="wash_macro", actors=[
-    actor("dito", 2.3, lambda t: (-0.15, 0.8, -0.85),
+    actor("dito", 2.3, lambda t: (-0.35, 0.55, -0.55),
           lambda t: ("wash", t * 4, "serius"))],
-    cam=cam((0.45, -1.9, 1.25), (0.2, -1.55, 1.1), (-0.05, 0.6, 0.55),
-            (-0.05, 0.6, 0.55), 32, 30))
+    cam=cam((0.55, -2.0, 1.15), (0.35, -1.7, 1.05), (-0.15, 0.6, 0.62),
+            (-0.15, 0.6, 0.62), 32, 30))
 # S31 timer 15 menit
 SHOTS[31] = dict(set="wash", actors=[
     actor("dito", 1.42, lambda t: (-0.5, 0.75, 0.1),
@@ -229,8 +229,8 @@ SHOTS[33] = dict(set="vaccine", actors=[
           lambda t: ("stand_hold", 0, "serius")),
     actor("dito", 1.42, lambda t: (-0.95, -0.15, 0.12),
           lambda t: ("sit", math.sin(t * 14) * 0.03, "ceria"))],
-    cam=cam((-1.7, -2.5, 1.05), (0.7, -2.1, 1.35), (0.1, 0.7, 1.05),
-            (0.55, 0.8, 1.1), 38, 34))
+    cam=cam((-1.9, -2.7, 1.1), (0.3, -2.3, 1.35), (-0.25, 0.7, 1.0),
+            (0.25, 0.8, 1.08), 38, 34))
 # S34 suntik vaksin
 SHOTS[34] = dict(set="vaccine", actors=[
     actor("rani", 1.66, lambda t: (0.62, 0.75, 0), P("inject", "serius")),
@@ -257,5 +257,5 @@ SHOTS[37] = dict(set="alley_dawn", actors=[
           (L(0.35, -3.4, seg(t, 0.22, 0.78)), L(0.55, -0.5, seg(t, 0.22, 0.78)), 0),
           lambda t: ("sit_hold", 0, "ceria") if t < 0.14 else
           (("crouch", 0, "berani") if t < 0.22 else ("run", t * 6, "ceria")))],
-    cam=cam((0.6, -2.7, 0.55), (-0.7, -2.4, 0.75), (0.1, 0.5, 0.7),
-            (-1.9, 0.2, 0.85), 42, 40))
+    cam=cam((0.7, -2.5, 0.6), (-1.3, -2.2, 0.8), (0.2, 0.5, 0.72),
+            (-1.55, 0.1, 0.85), 42, 40))
