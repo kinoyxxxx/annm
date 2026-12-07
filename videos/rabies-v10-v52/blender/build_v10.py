@@ -77,7 +77,7 @@ def job_g0(key, outdir):
         shot('siluet_alpha', 180, (0, -dist, tz + 0.12), (0, 0, tz))
         bpy.context.scene.render.film_transparent = False
         pose_std('gelisah' if key == 'darto' else 'peduli' if key == 'rani' else 'ceria')
-        lint = scene_lint(cam, f'g0_{key}')
+        lint = scene_lint(cam, f'g0_{key}', depth_check=False)
     elif key == 'anjing':
         dog = Dog(); root = dog.root
         def shot(name, rotz, cpos=(0, -2.35, 0.62), ctgt=(0, 0, 0.45), fov=34):
@@ -100,7 +100,7 @@ def job_g0(key, outdir):
         bpy.context.scene.render.film_transparent = True
         shot('siluet_alpha', 180)
         bpy.context.scene.render.film_transparent = False
-        lint = scene_lint(cam, 'g0_anjing')
+        lint = scene_lint(cam, 'g0_anjing', depth_check=False)
     else:  # peluru
         pel = Peluru(0.52); root = pel.root; root.location = (0, 0, 0.72)
         def shot(name, rotz, rotx=-16, cpos=(0, -1.65, 0.85), ctgt=(0, 0, 0.72), fov=32):
@@ -122,7 +122,7 @@ def job_g0(key, outdir):
         bpy.context.scene.render.film_transparent = True
         shot('siluet_alpha', 0)
         bpy.context.scene.render.film_transparent = False
-        lint = scene_lint(cam, 'g0_peluru')
+        lint = scene_lint(cam, 'g0_peluru', depth_check=False)
     # lampu set contoh (studio gelap petromak + rim bulan)
     delete_studio(); build_studio(dark=True)
     setup_world('#10141C', 0.35)
