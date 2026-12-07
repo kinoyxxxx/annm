@@ -1682,7 +1682,7 @@ def scene_lint(cam=None, label="scene", depth_check=True):
         bands = {'dekat': 0, 'tengah': 0, 'jauh': 0}
         for o in meshes:
             d = (o.matrix_world.translation - cam_pos).length
-            bands['dekat' if d < 2.3 else 'tengah' if d < 3.8 else 'jauh'] += 1
+            bands['dekat' if d < 3.4 else 'tengah' if d < 5.0 else 'jauh'] += 1  # kamera dilonggarkan fix1
         if depth_check:
             for b, n in bands.items():
                 if n < 3: problems.append(f"kedalaman {b} hanya {n} objek")
