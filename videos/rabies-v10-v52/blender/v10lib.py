@@ -876,7 +876,7 @@ class Dog:
         head = prim('sphere', 'kepala_anjing', (0, 0, 0), (0.185, 0.19, 0.185), fur,
                     self.head_grp, segments=36, ring_count=24)
         add_outline(head, 0.009)
-        muzzle = rounded_box('moncong_anjing', (0, 0.17, -0.045), (0.19, 0.20, 0.15), cream,
+        muzzle = prim('sphere', 'moncong_anjing', (0, 0.16, -0.05), (0.105, 0.135, 0.085), cream,
                              self.head_grp, bevel=0.35)
         add_outline(muzzle, 0.006)
         prim('sphere', 'hidung_anjing', (0, 0.275, -0.01), (0.045, 0.035, 0.035), dark,
@@ -886,7 +886,7 @@ class Dog:
                  self.head_grp, segments=14, ring_count=10)
             ear = prim('cone', f"telinga_anjing_{s}", (s*0.175, -0.03, -0.02), (0.075, 0.038, 0.15),
                        cel_mat('telinga_anjing', '#A87B42'), self.head_grp,
-                       rot=(math.radians(168), math.radians(s*24), 0), vertices=18)
+                       rot=(math.radians(155), math.radians(s*18), math.radians(-s*38)), vertices=18)
             add_outline(ear, 0.006)
         self.legs = []
         for sx, sy in ((1, 0.22), (-1, 0.22), (1, -0.24), (-1, -0.24)):
