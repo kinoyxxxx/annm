@@ -877,7 +877,7 @@ class Dog:
                     self.head_grp, segments=36, ring_count=24)
         add_outline(head, 0.009)
         muzzle = prim('sphere', 'moncong_anjing', (0, 0.16, -0.05), (0.105, 0.135, 0.085), cream,
-                             self.head_grp, bevel=0.35)
+                             self.head_grp, segments=28, ring_count=18)
         add_outline(muzzle, 0.006)
         prim('sphere', 'hidung_anjing', (0, 0.275, -0.01), (0.045, 0.035, 0.035), dark,
              self.head_grp, segments=18, ring_count=12)
