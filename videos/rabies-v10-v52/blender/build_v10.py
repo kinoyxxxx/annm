@@ -80,7 +80,7 @@ def job_g0(key, outdir):
         lint = scene_lint(cam, f'g0_{key}', depth_check=False)
     elif key == 'anjing':
         dog = Dog(); root = dog.root
-        def shot(name, rotz, cpos=(0, -2.35, 0.62), ctgt=(0, 0, 0.45), fov=34):
+        def shot(name, rotz, cpos=(0, -2.95, 0.68), ctgt=(0, 0, 0.44), fov=34):
             root.rotation_euler = (0, 0, math.radians(rotz))
             aim_camera(cam, cpos, ctgt, fov, 0, fstop=4.0)
             t0 = time.time(); render_to(os.path.join(outdir, name + '.png'))
@@ -131,7 +131,7 @@ def job_g0(key, outdir):
                    (0, 0, 0.84 if key != 'dito' else 0.68), 34, 0, fstop=3.2)
         root.rotation_euler = (0, 0, math.radians(166))
     elif key == 'anjing':
-        aim_camera(cam, (0.2, -2.3, 0.66), (0, 0, 0.45), 34, 0, fstop=3.2)
+        aim_camera(cam, (0.2, -2.9, 0.68), (0, 0, 0.44), 34, 0, fstop=3.2)
         root.rotation_euler = (0, 0, math.radians(166))
     else:
         aim_camera(cam, (0.25, -1.6, 0.9), (0, 0, 0.72), 32, 0, fstop=3.0)
