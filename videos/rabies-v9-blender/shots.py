@@ -83,7 +83,7 @@ SHOTS[7] = dict(set="alley", actors=[
             (-1.1, 0.3, 0.85), 44, 42))
 # S08 makro betis + kalender
 SHOTS[8] = dict(set="calf", actors=[
-    actor("darto", 2.6, lambda t: (0, 0.7, -1.15), P("stand", "netral"))],
+    actor("darto", 2.6, lambda t: (0.15, 0.7, -0.12), P("stand", "netral"))],
     cam=cam((0.35, -1.5, 0.42), (0.3, -1.3, 0.4), (-0.1, 0.5, 0.3),
             (-0.1, 0.5, 0.3), 30, 28))
 # S09 selam bawah kulit
@@ -131,7 +131,7 @@ SHOTS[16] = dict(set="home", actors=[
             (-0.2, 0.6, 1.05), 36, 32))
 # S17 kesemutan betis
 SHOTS[17] = dict(set="calf", actors=[
-    actor("darto", 2.6, lambda t: (0, 0.7, -1.15),
+    actor("darto", 2.6, lambda t: (0.15, 0.7, -0.12),
           lambda t: ("rub", t * 5, "wince"))],
     cam=cam((0.6, -1.55, 0.45), (0.42, -1.35, 0.42), (-0.08, 0.5, 0.3),
             (-0.08, 0.5, 0.3), 30, 28))
@@ -153,14 +153,14 @@ SHOTS[20] = dict(set="pos_ext", actors=[
             (0.2, 1.2, 1.55), 40, 36))
 # S21 ACT-CUP sudut 1
 SHOTS[21] = dict(set="pos", actors=[
-    actor("darto", 1.72, lambda t: (-0.35, 0.68, 0.3),
+    actor("darto", 1.72, lambda t: (-0.35, 0.68, 0.02),
           lambda t: ("sit", 0, "lelah") if t < 0.45 else ("sit_hold", 0, "gelisah")),
     actor("rani", 1.66, lambda t: (0.85, 1.15, 0), P("stand_hold", "peduli"))],
     cam=cam((2.2, -2.1, 1.5), (1.9, -1.8, 1.42), (-0.1, 0.8, 1.1),
             (-0.15, 0.8, 1.15), 38, 34))
 # S22 ACT-CUP sudut 2 CU
 SHOTS[22] = dict(set="pos", actors=[
-    actor("darto", 1.72, lambda t: (-0.35, 0.68, 0.3),
+    actor("darto", 1.72, lambda t: (-0.35, 0.68, 0.02),
           lambda t: ("sit_drink", 0, "fear") if t < 0.55 else ("fear", 0, "fear"))],
     cam=cam((0.45, -1.15, 1.5), (0.38, -1.05, 1.48), (-0.3, 0.85, 1.35),
             (-0.32, 0.85, 1.32), 30, 28))
@@ -217,7 +217,7 @@ SHOTS[31] = dict(set="wash", actors=[
           lambda t: ("legup", math.sin(t * 20) * 0.02, "netral")),
     actor("rani", 1.66, lambda t: (0.75, 0.85, 0),
           lambda t: ("point", 0, "serius") if t < 0.25 else ("sit_hold", 0, "peduli"))],
-    cam=cam((3.2, -4.2, 1.6), (3.2, -4.2, 1.6), (0, 0.6, 0.95),
+    cam=cam((2.3, -3.1, 1.45), (2.3, -3.1, 1.45), (0, 0.6, 0.95),
             (0, 0.6, 0.95), 40, 40))
 # S32 molekul sabun hancurkan virus
 SHOTS[32] = dict(set="micro", actors=[],
@@ -258,4 +258,4 @@ SHOTS[37] = dict(set="alley_dawn", actors=[
           lambda t: ("sit_hold", 0, "ceria") if t < 0.14 else
           (("crouch", 0, "berani") if t < 0.22 else ("run", t * 6, "ceria")))],
     cam=cam((0.7, -2.5, 0.6), (-1.3, -2.2, 0.8), (0.2, 0.5, 0.72),
-            (-1.55, 0.1, 0.85), 42, 40))
+            (-2.05, 0.1, 0.85), 42, 40))
