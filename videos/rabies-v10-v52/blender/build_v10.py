@@ -84,7 +84,7 @@ def job_g0(key, outdir):
         lint = scene_lint(cam, f'g0_{key}', depth_check=False)
     elif key == 'anjing':
         dog = Dog(); root = dog.root
-        def shot(name, rotz, cpos=(0, -2.95, 0.68), ctgt=(0, 0, 0.44), fov=34):
+        def shot(name, rotz, cpos=(0, -3.55, 0.72), ctgt=(0, 0, 0.44), fov=34):
             root.rotation_euler = (0, 0, math.radians(rotz))
             aim_camera(cam, cpos, ctgt, fov, 0, fstop=4.0)
             t0 = time.time(); render_to(os.path.join(outdir, name + '.png'))
@@ -93,7 +93,7 @@ def job_g0(key, outdir):
         for i, (nm, kw) in enumerate([('netral', {}), ('mengendus', dict(head_pitch=-32)),
                 ('waspada', dict(head_pitch=10, crouch=0.5)), ('ceria', dict(wag=0.3)),
                 ('merunduk', dict(crouch=1.0, head_pitch=-14))]):
-            dog.pose(**kw); shot(f'ekspresi_{nm}', 168, (0.15, -1.35, 0.72), (0, 0.1, 0.52), fov=28)
+            dog.pose(**kw); shot(f'ekspresi_{nm}', 168, (0.30, -1.85, 0.78), (0, 0.15, 0.50), fov=30)
         for i in range(10):
             dog.pose(phase=i / 10, walk=1.0, wag=i / 5, head_pitch=-8 + 10 * math.sin(i))
             shot(f'gestur_{i+1:02d}', 196)
@@ -143,7 +143,7 @@ def job_g0(key, outdir):
                    (0, 0, 0.84 if key != 'dito' else 0.68), 34, 0, fstop=3.2)
         root.rotation_euler = (0, 0, math.radians(166))
     elif key == 'anjing':
-        aim_camera(cam, (0.2, -2.9, 0.68), (0, 0, 0.44), 34, 0, fstop=3.2)
+        aim_camera(cam, (0.2, -3.5, 0.72), (0, 0, 0.44), 34, 0, fstop=3.2)
         root.rotation_euler = (0, 0, math.radians(166))
     else:
         aim_camera(cam, (0.25, -1.6, 0.9), (0, 0, 0.72), 32, 0, fstop=3.0)
