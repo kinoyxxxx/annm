@@ -200,7 +200,7 @@ def S25(t,f,dur):
     # window frame foreground edges at start, opening as camera rises (frame scales out)
     k=ease(t); d=ImageDraw.Draw(mid,'RGBA')
     inset=lerp(150,-260,k)
-    if inset>-200:
+    if inset>-110:
         d.rectangle([0,0,SW,inset+190],fill=(52,40,32,255))
         d.rectangle([0,SH-inset-190,SW,SH],fill=(52,40,32,255))
         d.rectangle([0,0,inset+120,SH],fill=(52,40,32,255))
