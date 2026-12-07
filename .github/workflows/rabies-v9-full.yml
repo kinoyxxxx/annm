@@ -39,7 +39,7 @@ jobs:
           mkdir -p /tmp/blender && tar -xJf /tmp/blender.tar.xz -C /tmp/blender --strip-components=1
           /tmp/blender/blender --version | head -1
       - name: Sprites + render chunk
-        working-directory: videos/rabies-v9-full
+        working-directory: videos/rabies-v9-blender
         env: {V9_RES_PCT: "${{ inputs.res_pct }}"}
         run: |
           python3 gen_sprites.py ${{ matrix.chunk.shot }} ${{ matrix.chunk.f0 }} ${{ matrix.chunk.f1 }}
@@ -47,7 +47,7 @@ jobs:
           ls frames-${{ matrix.chunk.name }} | wc -l
       - name: Encode + upload
         env: {GH_TOKEN: "${{ github.token }}"}
-        working-directory: videos/rabies-v9-full
+        working-directory: videos/rabies-v9-blender
         run: |
           if [ "${{ inputs.mode }}" = "stills" ]; then
             cp frames-${{ matrix.chunk.name }}/F*.png ${{ matrix.chunk.name }}.png
