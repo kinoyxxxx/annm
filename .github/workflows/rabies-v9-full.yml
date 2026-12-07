@@ -35,7 +35,7 @@ jobs:
           pip install -q pillow
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri libegl1 libegl-mesa0 ffmpeg > /dev/null
-          curl -sL -o /tmp/blender.tar.xz https://download.blender.org/release/Blender4.2/blender-4.2.9-linux-x64.tar.xz
+          for i in 1 2 3; do curl -fsSL -o /tmp/blender.tar.xz https://download.blender.org/release/Blender4.2/blender-4.2.9-linux-x64.tar.xz && break || sleep 8; done
           mkdir -p /tmp/blender && tar -xJf /tmp/blender.tar.xz -C /tmp/blender --strip-components=1
           /tmp/blender/blender --version | head -1
       - name: Sprites + render chunk
