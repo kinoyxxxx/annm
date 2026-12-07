@@ -47,6 +47,8 @@ jobs:
         run: |
           ls -d out-* 2>/dev/null || true
           for d in out-*/; do [ -d "$d" ] && python3 tools/flat_check.py "$d"/*.png | tail -3 || true; done
-          tar -czf ${{ matrix.job.name }}.tar.gz out-* render-${{ matrix.job.name }}.log 2>/dev/null || tar -czf ${{ matrix.job.name }}.tar.gz render-${{ matrix.job.name }}.log
-          ls -lh ${{ matrix.job.name }}.tar.gz
-          gh release upload "${{ inputs.release_tag }}" ${{ matrix.job.name }}.tar.gz --clobber
+          mkdir -p upload-${{ matrix.job.name }}
+          for f in out-*/*.png out-*.png; do [ -f "$f" ] && cp "$f" "upload-${{ matrix.job.name }}/${{ matrix.job.name }}-$(basename $f)"; done
+          cp render-${{ matrix.job.name }}.log upload-${{ matrix.job.name }}/ || true
+          ls upload-${{ matrix.job.name }} | wc -l
+          gh release upload "${{ inputs.release_tag }}" upload-${{ matrix.job.name }}/* --clobber
