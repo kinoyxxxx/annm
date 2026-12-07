@@ -55,7 +55,7 @@ def job_g0(key, outdir):
         shot('sudut_samping', 262, (0, -dist, tz + 0.12), (0, 0, tz))
         for e in EXPR5[key]:
             pose_std(e)
-            shot(f'ekspresi_{e}', 180, (0.20, -1.28, head_z + 0.03), (0, 0, head_z - 0.02), fov=27, fstop=3.2)
+            shot(f'ekspresi_{e}', 180, (0.16, -1.85, head_z + 0.04), (0, 0, head_z - 0.03), fov=27, fstop=3.2)
         for g in GESTURE_ORDER:
             p = standing_pose(char); p['expr'] = 'netral'
             p['wrist_r'] = (0.55*H, 0.58*H, 1.04 if key != 'dito' else 0.88)
@@ -64,9 +64,12 @@ def job_g0(key, outdir):
             if g == 'genggam': p['finger_r'] = (0, 1, 0.25); p['palm_r'] = (-1, 0.15, 0)
             if g == 'datar': p['finger_r'] = (0, 1, 0.05); p['palm_r'] = (0, 0.1, 1)
             if g == 'gosok': p['finger_r'] = (0.2, 0.8, -0.5); p['palm_r'] = (0, 0.3, -1)
+            if g == 'lambai': p['finger_r'] = (0.55, 0.15, 1); p['palm_r'] = (0.2, 1, 0)
+            if g == 'kepal': p['finger_r'] = (0, 0.4, 1); p['palm_r'] = (0, 1, -0.3)
+            if g == 'jempol': p['finger_r'] = (0, 0.2, 1); p['palm_r'] = (-0.6, 0.8, 0)
             char.pose(p)
             hw = (-0.55*H, -0.58*H, p['wrist_r'][2] + 0.07)
-            shot(f'gestur_{g}', 180, (hw[0] + 0.10, hw[1] - 0.82, hw[2] + 0.05), hw, fov=25, fstop=3.5)
+            shot(f'gestur_{g}', 180, (hw[0] + 0.10, hw[1] - 1.05, hw[2] + 0.05), hw, fov=25, fstop=3.5)
         pose_std(walk=0.0); shot('pose_diam', 168, (0, -dist, tz + 0.1), (0, 0, tz))
         pose_std(walk=1.0, phase=0.22); shot('pose_jalan', 196, (0, -dist, tz + 0.1), (0, 0, tz))
         pose_std()
