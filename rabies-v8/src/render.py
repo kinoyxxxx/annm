@@ -136,7 +136,11 @@ def cmd_stills(outdir):
     print("contact sheet done")
 def cmd_chunk(sid,out):
     frames=dict(shot_frames())[sid]
-    cmd=["ffmpeg","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r","30","-i","-",
+    import shutil
+    ff=shutil.which("ffmpeg")
+    if not ff:
+        import imageio_ffmpeg; ff=imageio_ffmpeg.get_ffmpeg_exe()
+    cmd=[ff,"-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r","30","-i","-",
          "-an","-c:v","libx264","-preset","medium","-crf","17","-pix_fmt","yuv420p",
          "-g","30","-x264-params","keyint=30:min-keyint=30:scenecut=0",out]
     proc=subprocess.Popen(cmd,stdin=subprocess.PIPE,stderr=subprocess.DEVNULL)
