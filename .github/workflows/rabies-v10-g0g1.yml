@@ -1,0 +1,52 @@
+name: rabies-v10-g0g1
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag: {required: true, default: rabies-v10-g0g1-1}
+permissions:
+  contents: write
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create release
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: gh release create "${{ inputs.release_tag }}" --title "Rabies V10 G0+G1" --notes "PLAN-FULL-V5.2 gerbang G0+G1" || true
+
+  render:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        job: [{"name": "g0-darto", "cmd": "g0 darto out-g0-darto"}, {"name": "g0-rani", "cmd": "g0 rani out-g0-rani"}, {"name": "g0-dito", "cmd": "g0 dito out-g0-dito"}, {"name": "g0-anjing", "cmd": "g0 anjing out-g0-anjing"}, {"name": "g0-peluru", "cmd": "g0 peluru out-g0-peluru"}, {"name": "bench-2076-2091", "cmd": "bench 2076 2091 out-bench-2076-2091"}, {"name": "bench-2092-2107", "cmd": "bench 2092 2107 out-bench-2092-2107"}, {"name": "bench-2108-2123", "cmd": "bench 2108 2123 out-bench-2108-2123"}, {"name": "bench-2124-2139", "cmd": "bench 2124 2139 out-bench-2124-2139"}, {"name": "bench-2140-2155", "cmd": "bench 2140 2155 out-bench-2140-2155"}, {"name": "bench-2156-2171", "cmd": "bench 2156 2171 out-bench-2156-2171"}, {"name": "bench-2172-2187", "cmd": "bench 2172 2187 out-bench-2172-2187"}, {"name": "bench-2188-2202", "cmd": "bench 2188 2202 out-bench-2188-2202"}, {"name": "probe-cycles", "cmd": "still 2120 s21 out-probe-cycles.png cycles"}]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Install deps + Blender 4.2.9
+        run: |
+          pip install -q pillow
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libegl1 libegl-mesa0 ffmpeg > /dev/null
+          for i in 1 2 3; do curl -fsSL -o /tmp/blender.tar.xz https://download.blender.org/release/Blender4.2/blender-4.2.9-linux-x64.tar.xz && break || sleep 8; done
+          mkdir -p /tmp/blender && tar -xJf /tmp/blender.tar.xz -C /tmp/blender --strip-components=1
+          /tmp/blender/blender --version | head -1
+      - name: Textures + lint + render
+        working-directory: videos/rabies-v10-v52
+        run: |
+          python3 blender/gen_textures.py | tail -1
+          xvfb-run -a /tmp/blender/blender -b --python blender/scene_lint.py -- bench 2>&1 | grep -E "SCENE_LINT|KONTAK"
+          time xvfb-run -a /tmp/blender/blender -b --python blender/build_v10.py -- ${{ matrix.job.cmd }} 2>&1 | tee render-${{ matrix.job.name }}.log | grep -E "RENDER|FRAME|SCENE_LINT|KONTAK|DONE|Error|Traceback" | tail -40
+      - name: flat_check + pack + upload
+        env: {GH_TOKEN: "${{ github.token }}"}
+        working-directory: videos/rabies-v10-v52
+        run: |
+          ls -d out-* 2>/dev/null || true
+          for d in out-*/; do [ -d "$d" ] && python3 tools/flat_check.py "$d"/*.png | tail -3 || true; done
+          tar -czf ${{ matrix.job.name }}.tar.gz out-* render-${{ matrix.job.name }}.log 2>/dev/null || tar -czf ${{ matrix.job.name }}.tar.gz render-${{ matrix.job.name }}.log
+          ls -lh ${{ matrix.job.name }}.tar.gz
+          gh release upload "${{ inputs.release_tag }}" ${{ matrix.job.name }}.tar.gz --clobber
