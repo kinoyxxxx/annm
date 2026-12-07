@@ -1,0 +1,59 @@
+name: rabies-v9-stills
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag: {required: true, default: rabies-v9-1}
+      mode: {required: true, default: stills}
+      samples: {required: true, default: "4"}
+      res_pct: {required: true, default: "100"}
+permissions:
+  contents: write
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create release
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: gh release create "${{ inputs.release_tag }}" --title "Rabies V9 Blender ${{ inputs.mode }}" --notes "frames" || true
+
+  render:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        chunk: [{"name": "still01", "shot": 1, "f0": 20, "f1": 20}, {"name": "still02", "shot": 2, "f0": 80, "f1": 80}, {"name": "still03", "shot": 3, "f0": 152, "f1": 152}, {"name": "still04", "shot": 4, "f0": 247, "f1": 247}, {"name": "still05", "shot": 5, "f0": 408, "f1": 408}, {"name": "still06", "shot": 6, "f0": 590, "f1": 590}, {"name": "still07", "shot": 7, "f0": 727, "f1": 727}, {"name": "still08", "shot": 8, "f0": 828, "f1": 828}, {"name": "still09", "shot": 9, "f0": 966, "f1": 966}, {"name": "still10", "shot": 10, "f0": 1112, "f1": 1112}, {"name": "still11", "shot": 11, "f0": 1196, "f1": 1196}, {"name": "still12", "shot": 12, "f0": 1287, "f1": 1287}, {"name": "still13", "shot": 13, "f0": 1419, "f1": 1419}, {"name": "still14", "shot": 14, "f0": 1522, "f1": 1522}, {"name": "still15", "shot": 15, "f0": 1619, "f1": 1619}, {"name": "still16", "shot": 16, "f0": 1758, "f1": 1758}, {"name": "still17", "shot": 17, "f0": 1869, "f1": 1869}, {"name": "still18", "shot": 18, "f0": 1942, "f1": 1942}, {"name": "still19", "shot": 19, "f0": 2039, "f1": 2039}, {"name": "still20", "shot": 20, "f0": 2127, "f1": 2127}, {"name": "still21", "shot": 21, "f0": 2176, "f1": 2176}, {"name": "still22", "shot": 22, "f0": 2221, "f1": 2221}, {"name": "still23", "shot": 23, "f0": 2265, "f1": 2265}, {"name": "still24", "shot": 24, "f0": 2325, "f1": 2325}, {"name": "still25", "shot": 25, "f0": 2433, "f1": 2433}, {"name": "still26", "shot": 26, "f0": 2529, "f1": 2529}, {"name": "still27", "shot": 27, "f0": 2609, "f1": 2609}, {"name": "still28", "shot": 28, "f0": 2710, "f1": 2710}, {"name": "still29", "shot": 29, "f0": 2802, "f1": 2802}, {"name": "still30", "shot": 30, "f0": 2878, "f1": 2878}, {"name": "still31", "shot": 31, "f0": 2935, "f1": 2935}, {"name": "still32", "shot": 32, "f0": 2993, "f1": 2993}, {"name": "still33", "shot": 33, "f0": 3076, "f1": 3076}, {"name": "still34", "shot": 34, "f0": 3153, "f1": 3153}, {"name": "still35", "shot": 35, "f0": 3211, "f1": 3211}, {"name": "still36", "shot": 36, "f0": 3287, "f1": 3287}, {"name": "still37", "shot": 37, "f0": 3395, "f1": 3395}]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Install deps + Blender 4.2.9
+        run: |
+          pip install -q pillow
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libegl1 libegl-mesa0 ffmpeg > /dev/null
+          curl -sL -o /tmp/blender.tar.xz https://download.blender.org/release/Blender4.2/blender-4.2.9-linux-x64.tar.xz
+          mkdir -p /tmp/blender && tar -xJf /tmp/blender.tar.xz -C /tmp/blender --strip-components=1
+          /tmp/blender/blender --version | head -1
+      - name: Sprites + render chunk
+        working-directory: videos/rabies-v9-stills
+        env: {V9_RES_PCT: "${{ inputs.res_pct }}"}
+        run: |
+          python3 gen_sprites.py ${{ matrix.chunk.shot }} ${{ matrix.chunk.f0 }} ${{ matrix.chunk.f1 }}
+          time xvfb-run -a /tmp/blender/blender -b --python scene_v9.py -- frames ${{ matrix.chunk.shot }} ${{ matrix.chunk.f0 }} ${{ matrix.chunk.f1 }} frames-${{ matrix.chunk.name }} ${{ inputs.samples }} 2>&1 | grep -E "FRAME|Error|Traceback" | tail -5
+          ls frames-${{ matrix.chunk.name }} | wc -l
+      - name: Encode + upload
+        env: {GH_TOKEN: "${{ github.token }}"}
+        working-directory: videos/rabies-v9-stills
+        run: |
+          if [ "${{ inputs.mode }}" = "stills" ]; then
+            cp frames-${{ matrix.chunk.name }}/F*.png ${{ matrix.chunk.name }}.png
+            gh release upload "${{ inputs.release_tag }}" ${{ matrix.chunk.name }}.png --clobber
+          else
+            ffmpeg -y -v error -framerate 30 -pattern_type glob -i 'frames-${{ matrix.chunk.name }}/F*.png' -c:v libx264 -preset medium -crf 16 -pix_fmt yuv420p -r 30 chunk-${{ matrix.chunk.name }}.mp4
+            ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames,width,height -of csv=p=0 chunk-${{ matrix.chunk.name }}.mp4
+            gh release upload "${{ inputs.release_tag }}" chunk-${{ matrix.chunk.name }}.mp4 --clobber
+          fi
