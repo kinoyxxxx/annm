@@ -711,7 +711,7 @@ class Character:
         gm = mat_color('kacamata', '#2A2A33', rough=0.35, metallic=0.4)
         for s in (-1, 1):
             prim('torus', f"kacamata_{s}", (s*0.185*H, 0.455*H, 0.045*H), (1, 1, 1), gm,
-                 self.head, rot=(0, 0, 0), major_radius=0.145*H, minor_radius=0.013*H,
+                 self.head, rot=(math.radians(90), 0, 0), major_radius=0.145*H, minor_radius=0.013*H,
                  major_segments=32, minor_segments=8)
             prim('cyl', f"gagang_kacamata_{s}", (s*0.42*H, 0.22*H, 0.10*H),
                  (0.011*H, 0.011*H, 0.24*H), gm, self.head,
