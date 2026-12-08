@@ -224,7 +224,7 @@ def job_audit(outdir):
         mat = box3('matras_audit', (0, -0.25, 0.03), (0.85, 1.90, 0.06),
                    mat_color('matras_audit_mat', '#B9C4C9', rough=0.95, var=0.05), None, bev=0.02)
         contact_blob('bayangan_bareng_audit', (0, -0.20, 0.064), (0.34, 0.75, 0.006), None, alpha=0.30)
-        char.pose(lying_pose(char, 0.06)); shot('berbaring_samping', 262, (0.05, -4.35, 0.66), (0.05, 0.02, 0.30))
+        char.pose(lying_pose(char, 0.06)); shot('berbaring_samping', 262, (-0.05, -5.30, 0.70), (-0.05, 0.02, 0.30))
         mat.hide_render = True
         char.pose(standing_pose(char)); shot('berdiri_samping', 262)
         char.pose(standing_pose(char, phase=0.22, walk=1.0)); shot('jalan_samping', 262)
