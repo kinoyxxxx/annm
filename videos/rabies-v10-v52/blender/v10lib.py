@@ -232,8 +232,43 @@ def mat_contact_shadow(name='bayangan_kontak', alpha=0.34):
     _mats[name] = m; return m
 
 def contact_blob(name, loc, scale, parent, alpha=0.34):
-    ob = prim('sphere', name, loc, scale, mat_contact_shadow(alpha=alpha), parent,
-              segments=32, ring_count=12)
+    verts = [(0, 0, 0)]; faces = []; uvs = [(0.5, 0.5)]
+    n = 40
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        verts.append((math.cos(a), math.sin(a), 0))
+        uvs.append((0.5 + 0.5 * math.cos(a), 0.5 + 0.5 * math.sin(a)))
+    for k in range(n):
+        faces.append((0, 1 + k, 1 + (k + 1) % n))
+    m = bpy.data.materials.new(name + '_mat'); m.use_nodes = True
+    nt = m.node_tree; nt.nodes.clear()
+    out = nt.nodes.new('ShaderNodeOutputMaterial')
+    bsdf = nt.nodes.new('ShaderNodeBsdfPrincipled')
+    bsdf.inputs['Base Color'].default_value = srgb('#241A10')
+    bsdf.inputs['Roughness'].default_value = 1.0
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    sep = nt.nodes.new('ShaderNodeSeparateXYZ')
+    ramp = nt.nodes.new('ShaderNodeValToRGB')
+    ramp.color_ramp.elements[0].position = 0.0
+    ramp.color_ramp.elements[0].color = (alpha, alpha, alpha, 1)
+    ramp.color_ramp.elements[1].position = 0.5
+    ramp.color_ramp.elements[1].color = (0, 0, 0, 1)
+    # jarak UV dari pusat: pakai panjang vektor (u-0,5, v-0,5)
+    sub = nt.nodes.new('ShaderNodeVectorMath'); sub.operation = 'SUBTRACT'
+    sub.inputs[1].default_value = (0.5, 0.5, 0)
+    length = nt.nodes.new('ShaderNodeVectorMath'); length.operation = 'LENGTH'
+    nt.links.new(tc.outputs['UV'], sub.inputs[0])
+    nt.links.new(sub.outputs['Vector'], length.inputs[0])
+    nt.links.new(length.outputs['Value'], ramp.inputs['Fac'])
+    nt.links.new(ramp.outputs['Color'], bsdf.inputs['Alpha'])
+    _noise_bump(nt, bsdf, 9.0, 0.03)
+    nt.links.new(bsdf.outputs[0], out.inputs['Surface'])
+    try: m.surface_render_method = 'BLENDED'
+    except Exception:
+        try: m.blend_method = 'BLEND'
+        except Exception: pass
+    ob = mesh_obj(name, verts, faces, m, parent, uvs)
+    ob.location = loc; ob.scale = (scale[0], scale[1], 1)
     no_shadow(ob); return ob
 
 def outline_mat():
@@ -674,9 +709,9 @@ class Character:
                       if key == 'darto' else cel_mat(f'kaki_{key}', spec['leg_mat'][0]))
         self.pelvis = []
         for nm, off, scl in (
-                ('pantat_kiri', (-0.155, -0.185, -0.020), (0.185, 0.175, 0.155)),
-                ('pantat_kanan', (0.155, -0.185, -0.020), (0.185, 0.175, 0.155)),
-                ('sakrum', (0.0, -0.150, 0.045), (0.300, 0.190, 0.200)),
+                ('pantat_kiri', (-0.155, -0.140, -0.020), (0.185, 0.155, 0.155)),
+                ('pantat_kanan', (0.155, -0.140, -0.020), (0.185, 0.155, 0.155)),
+                ('sakrum', (0.0, -0.120, 0.045), (0.300, 0.175, 0.200)),
                 ('selangkangan', (0.0, 0.020, -0.055), (0.270, 0.200, 0.135))):
             ob = prim('sphere', f"{nm}_{key}", (0, 0, hip0 := spec['hip_z']),
                       (1, 1, 1), pelvis_mat, root, segments=32, ring_count=20)
@@ -1122,10 +1157,10 @@ class Dog:
         # badan kacang: dada dalam di depan, perut terangkat, pinggul belakang
         self.body = prim('sphere', 'badan_anjing', (0, -0.01, 0.45), (0.195, 0.335, 0.205),
                          fur, root, segments=40, ring_count=26)
-        add_outline(self.body, 0.008)
+        self.body_hull = add_outline(self.body, 0.008)
         self.chest = prim('sphere', 'dada_anjing', (0, 0.20, 0.42), (0.145, 0.16, 0.175), cream,
                      root, segments=32, ring_count=20)
-        add_outline(self.chest, 0.006)
+        self.chest_hull = add_outline(self.chest, 0.006)
         # leher menyatu badan-kepala
         self.neck = Tube('leher_anjing', fur, root, outline=0.007)
         self.neck.set([(0, 0.24, 0.47), (0, 0.34, 0.56), (0, 0.40, 0.62)],
@@ -1191,6 +1226,8 @@ class Dog:
         self.chest.location = (0, 0.20 - sit * 0.03 - lie * 0.04,
                                0.42 - crouch * 0.07 - sit * 0.05 - lie * 0.19)
         self.chest.rotation_euler = (math.radians(-30 * sit), 0, 0)
+        sync_outline(self.body, self.body_hull)
+        sync_outline(self.chest, self.chest_hull)
         self.neck.set([(0, 0.24 - lie*0.04, 0.47 - crouch*0.07 - sit*0.04 - lie*0.20),
                        (0, 0.34 - lie*0.05, 0.56 - crouch*0.09 - sit*0.04 - lie*0.28),
                        (0, 0.40 - lie*0.06, 0.62 - crouch*0.10 - sit*0.04 - lie*0.34)],
