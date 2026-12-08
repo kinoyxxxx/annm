@@ -214,6 +214,28 @@ def mat_face(expr, darto=False):
         except Exception: pass
     _mats[name] = m; return m
 
+def mat_contact_shadow(name='bayangan_kontak', alpha=0.34):
+    if name in _mats: return _mats[name]
+    m = bpy.data.materials.new(name); m.use_nodes = True
+    nt = m.node_tree; nt.nodes.clear()
+    out = nt.nodes.new('ShaderNodeOutputMaterial')
+    bsdf = nt.nodes.new('ShaderNodeBsdfPrincipled')
+    bsdf.inputs['Base Color'].default_value = srgb('#1A140E')
+    bsdf.inputs['Roughness'].default_value = 1.0
+    bsdf.inputs['Alpha'].default_value = alpha
+    _noise_bump(nt, bsdf, 9.0, 0.05)
+    nt.links.new(bsdf.outputs[0], out.inputs['Surface'])
+    try: m.surface_render_method = 'BLENDED'
+    except Exception:
+        try: m.blend_method = 'BLEND'
+        except Exception: pass
+    _mats[name] = m; return m
+
+def contact_blob(name, loc, scale, parent, alpha=0.34):
+    ob = prim('sphere', name, loc, scale, mat_contact_shadow(alpha=alpha), parent,
+              segments=32, ring_count=12)
+    no_shadow(ob); return ob
+
 def outline_mat():
     if 'kontur' in _mats: return _mats['kontur']
     m = bpy.data.materials.new('kontur'); m.use_nodes = True
@@ -561,17 +583,17 @@ def orient_hand(hand, wrist, finger_dir, palm_normal):
 
 # ---------------------------------------------------------------- karakter
 CHARS = {
- 'darto': dict(H=0.471, torso_h=1.05, arm=1.05, leg=1.25, hip_z=0.66,
+ 'darto': dict(H=0.471, torso_h=1.05, arm=1.05, leg=1.42, hip_z=0.66,
                torso_mat=lambda: cel_mat('koko_cel', texfile='koko.png', repeat=(1.6, 1.2)),
                sleeve='#D9C9A3', leg_mat=('#F3EDE2', None), darto=True,
                hexes=[('kepala', '#F7F4EE'), ('koko', '#D9C9A3'), ('sarung', '#1E3A5F'),
                       ('peci', '#15151B'), ('sandal', '#2E7D4F')]),
- 'rani': dict(H=0.470, torso_h=1.00, arm=1.00, leg=1.20, hip_z=0.645,
+ 'rani': dict(H=0.470, torso_h=1.00, arm=1.00, leg=1.38, hip_z=0.645,
               torso_mat=lambda: cel_mat('tunik_cel', texfile='tunik.png', repeat=(3, 2)),
               sleeve='#2FA39A', leg_mat=('#22304F', None), darto=False,
               hexes=[('kepala', '#F7F4EE'), ('tunik', '#2FA39A'), ('celana', '#22304F'),
                      ('rambut', '#241A16'), ('sneaker', '#F2F2EE')]),
- 'dito': dict(H=0.448, torso_h=0.80, arm=0.85, leg=0.90, hip_z=0.50,
+ 'dito': dict(H=0.448, torso_h=0.80, arm=0.85, leg=1.06, hip_z=0.50,
               torso_mat=lambda: cel_mat('kaus_cel', texfile='kaus_kuning.png', repeat=(3, 2)),
               sleeve='#F2C230', leg_mat=('#22304F', '#F3EDE2'), darto=False,
               hexes=[('kepala', '#F7F4EE'), ('kaus', '#F2C230'), ('celana', '#22304F'),
@@ -645,6 +667,21 @@ class Character:
         self.torso = lathe(f"torso_{key}", prof, spec['torso_mat'](), root,
                            sides=44, scale_xy=(1, 0.72))
         self.torso_hull = add_outline(self.torso, 0.009)
+        # pelvis + pantat utuh (sebelumnya TIDAK ADA: torso lathe berakhir
+        # melayang, pose duduk terbaca pantat terpotong kasur). Dua belahan
+        # pantat + sakrum menyatu torso-paha; duduk: memipih+melebar berbobot.
+        pelvis_mat = (cel_mat('sarung_cel', texfile='sarung_plaid.png', repeat=(3, 1.6))
+                      if key == 'darto' else cel_mat(f'kaki_{key}', spec['leg_mat'][0]))
+        self.pelvis = []
+        for nm, off, scl in (
+                ('pantat_kiri', (-0.155, -0.185, -0.020), (0.185, 0.175, 0.155)),
+                ('pantat_kanan', (0.155, -0.185, -0.020), (0.185, 0.175, 0.155)),
+                ('sakrum', (0.0, -0.150, 0.045), (0.300, 0.190, 0.200)),
+                ('selangkangan', (0.0, 0.020, -0.055), (0.270, 0.200, 0.135))):
+            ob = prim('sphere', f"{nm}_{key}", (0, 0, hip0 := spec['hip_z']),
+                      (1, 1, 1), pelvis_mat, root, segments=32, ring_count=20)
+            hull = add_outline(ob, 0.007)
+            self.pelvis.append((ob, hull, off, scl))
         # leher + kepala bola
         self.neck = Tube(f"leher_{key}", limb, root, outline=0.007)
         self.head = prim('sphere', f"kepala_{key}", (0, 0, 1.3), (1, 1, 1),
@@ -793,7 +830,7 @@ class Character:
                     major_segments=40, minor_segments=10)
         add_outline(band, 0.004)
         return {'obj': ob, 'hull': hull, 'sides': sides, 'rings': rings, 'band': band}
-    def _set_bell(self, bell, waist_z, length, seated, lean_y=0.0):
+    def _set_bell(self, bell, waist_z, length, seated, lean_y=0.0, seat_z=None, seat_front_y=0.20):
         """Drape kain: pinggang pas -> pinggul berisi -> mengikuti paha ->
         kelim sedikit melebar bergelombang, lipatan vertikal makin dalam
         ke bawah; duduk: kain maju menutupi paha dan jatuh di depan lutut."""
@@ -813,11 +850,16 @@ class Character:
                 fold += 0.02*t*math.sin(a*5 - t*2)
                 # kelim bergelombang mengikuti lipatan
                 hem = (t**6) * 0.022*H * math.sin(a*11 + 1.2)
-                verts.append((r * fold * math.cos(a),
-                              cy + r * 0.74 * fold * math.sin(a),
-                              cz + hem - seated * t * 0.24*H * max(0.0, math.sin(a))
-                              # duduk: kain belakang tetap jatuh menutup pinggul
-                              - seated * t * length * 0.34 * max(0.0, -math.sin(a))))
+                vx = r * fold * math.cos(a)
+                vy = cy + r * 0.74 * fold * math.sin(a)
+                vz = (cz + hem - seated * t * 0.24*H * max(0.0, math.sin(a))
+                      - seated * t * length * 0.10 * max(0.0, -math.sin(a)))
+                # duduk: kain belakang/samping BERHENTI di permukaan kasur
+                # (tidak menembus kasur); hanya drape depan melewati tepi
+                # ranjang (vy > seat_front_y) yang boleh jatuh ke bawah.
+                if seated > 0 and seat_z is not None and vy <= seat_front_y:
+                    vz = max(vz, seat_z + 0.004)
+                verts.append((vx, vy, vz))
         for i, v in enumerate(verts): bell['obj'].data.vertices[i].co = v
         bell['obj'].data.update()
         update_hull(bell['obj'], bell['hull'])
@@ -946,6 +988,20 @@ class Character:
                        tuple(head_c - Vector((0, 0, 0.34*H)))],
                       [0.115*H, 0.088*H, 0.082*H])
         self.head_c = head_c; self.hip_z = hip_z
+        seated_f = p.get('seated', 0)
+        for ob, hull, off, scl in self.pelvis:
+            # duduk: pantat memipih (z x0,80), melebar (x x1,14), maju sedikit;
+            # dasar pantat duduk = hip_z - 0,155H (kontak permukaan duduk)
+            ob.location = lean_pt(off[0] * H * (1 + 0.10 * seated_f),
+                                  (off[1] + 0.035 * seated_f) * H,
+                                  (off[2] + 0.020 * seated_f) * H)
+            ob.rotation_euler = (-lean * (1 - 0.55 * seated_f),
+                                 math.radians(p.get('torso_roll', 0)),
+                                 math.radians(p.get('torso_yaw', 0)))
+            ob.scale = (scl[0] * H * (1 + 0.14 * seated_f),
+                        scl[1] * H * (1 + 0.10 * seated_f),
+                        scl[2] * H * (1 - 0.20 * seated_f))
+            sync_outline(ob, hull)
         # lengan IK: satu tabung kontinu 6 titik beranatomi
         # pangkal di dalam torso -> deltoid -> otot lengan atas -> siku
         # menyempit jelas -> otot lengan bawah -> pergelangan
@@ -991,9 +1047,11 @@ class Character:
         seated = p.get('seated', 0)
         if self.key == 'darto':
             self._set_bell(self.sarung, hip_z + 0.14*H, 0.80*H, seated,
-                           lean_y=math.sin(lean) * 0.1*H)
+                           lean_y=math.sin(lean) * 0.1*H,
+                           seat_z=p.get('seat_z'), seat_front_y=p.get('seat_front_y', 0.20))
         elif self.key == 'rani':
-            self._set_bell(self.skirt, hip_z + 0.18*H, 0.50*H, seated)
+            self._set_bell(self.skirt, hip_z + 0.18*H, 0.50*H, seated,
+                           seat_z=p.get('seat_z'), seat_front_y=p.get('seat_front_y', 0.20))
             sway = p.get('ponytail_sway', 0)
             # kuncir tabung melengkung meruncing, berayun dari pangkal ikat rambut
             top = head_c + Vector((0, -0.44*H, 0.40*H))
@@ -1025,6 +1083,35 @@ def standing_pose(char, phase=0.0, walk=0.0):
         ankle_l=(-0.21*H, (0.02 - 0.42 * sw)*H, (0.10 + 0.16 * max(0, -math.cos(phase*2*math.pi)) * walk)*H),
         gesture_r='rileks', gesture_l='rileks', expr='netral')
 
+def seated_pose(char, seat_z, seat_front_y=0.20, lean=6):
+    """Duduk berbobot: dasar pantat memipih tepat di permukaan duduk
+    (hip_z = seat_z + 0,155H - lesakan 0,01), paha ke depan melewati tepi,
+    betis turun, alas kaki menapak lantai (z sol = 0)."""
+    H = char.H; legL = char.spec['leg'] * H
+    hip_z = seat_z + 0.155 * H - 0.01
+    ankle_y = min(0.88 * H, 0.66 * legL)
+    return dict(hip_z=hip_z, seated=1.0, seat_z=seat_z, seat_front_y=seat_front_y,
+        lean=lean, breath=0.3,
+        wrist_r=(0.30*H, 0.34*H, hip_z + 0.03), wrist_l=(-0.42*H, 0.02*H, seat_z + 0.05),
+        finger_r=(0.05, 1, -0.25), palm_r=(0.1, 0.1, -1),
+        finger_l=(0.05, 1, -0.1), palm_l=(0.1, 0.1, -1),
+        gesture_r='datar', gesture_l='datar',
+        ankle_r=(0.27*H, ankle_y, 0.10*H), ankle_l=(-0.29*H, ankle_y * 0.95, 0.10*H),
+        foot_yaw_r=6, foot_yaw_l=-8, expr='netral')
+
+def lying_pose(char, mat_z=0.06):
+    """Berbaring telentang di matras: pantat/punggung menekan permukaan,
+    kaki lurus ke depan tumit menapak, lengan di sisi badan."""
+    H = char.H; legL = char.spec['leg'] * H
+    return dict(hip_z=mat_z + 0.155 * H, seated=0.35, seat_z=mat_z,
+        seat_front_y=10.0, lean=-74, head_pitch=58, breath=0.3,
+        wrist_r=(0.52*H, 0.10*H, mat_z + 0.07), wrist_l=(-0.52*H, 0.10*H, mat_z + 0.07),
+        finger_r=(0.1, 1, -0.2), palm_r=(0, 0.2, -1),
+        finger_l=(-0.1, 1, -0.2), palm_l=(0, 0.2, -1),
+        gesture_r='datar', gesture_l='datar',
+        ankle_r=(0.20*H, 0.92 * legL, 0.10*H), ankle_l=(-0.22*H, 0.90 * legL, 0.10*H),
+        foot_pitch_r=-38, foot_pitch_l=-38, expr='netral')
+
 # ---------------------------------------------------------------- anjing + Si Peluru
 class Dog:
     def __init__(self):
@@ -1036,9 +1123,9 @@ class Dog:
         self.body = prim('sphere', 'badan_anjing', (0, -0.01, 0.45), (0.195, 0.335, 0.205),
                          fur, root, segments=40, ring_count=26)
         add_outline(self.body, 0.008)
-        chest = prim('sphere', 'dada_anjing', (0, 0.20, 0.42), (0.145, 0.16, 0.175), cream,
+        self.chest = prim('sphere', 'dada_anjing', (0, 0.20, 0.42), (0.145, 0.16, 0.175), cream,
                      root, segments=32, ring_count=20)
-        add_outline(chest, 0.006)
+        add_outline(self.chest, 0.006)
         # leher menyatu badan-kepala
         self.neck = Tube('leher_anjing', fur, root, outline=0.007)
         self.neck.set([(0, 0.24, 0.47), (0, 0.34, 0.56), (0, 0.40, 0.62)],
@@ -1094,12 +1181,20 @@ class Dog:
             self.paws.append(paw_grp)
         self.tail = Tube('ekor_anjing', fur, root, outline=0.006)
         self.pose()
-    def pose(self, phase=0.0, walk=0.0, head_pitch=0.0, wag=0.0, crouch=0.0):
+    def pose(self, phase=0.0, walk=0.0, head_pitch=0.0, wag=0.0, crouch=0.0, sit=0.0, lie=0.0):
         self.head_grp.rotation_euler = (math.radians(head_pitch), 0, 0)
-        self.head_grp.location = (0, 0.42, 0.64 - crouch * 0.10)
-        self.body.location = (0, -0.01, 0.45 - crouch * 0.07)
-        self.neck.set([(0, 0.24, 0.47 - crouch*0.07), (0, 0.34, 0.56 - crouch*0.09),
-                       (0, 0.40, 0.62 - crouch*0.10)], [0.145, 0.135, 0.125])
+        self.head_grp.location = (0, 0.42 - lie * 0.06, 0.64 - crouch * 0.10
+                                  - sit * 0.04 - lie * 0.34)
+        self.body.location = (0, -0.01 - sit * 0.05, 0.45 - crouch * 0.07
+                              - sit * 0.10 - lie * 0.20)
+        self.body.rotation_euler = (math.radians(-38 * sit + 4 * lie), 0, 0)
+        self.chest.location = (0, 0.20 - sit * 0.03 - lie * 0.04,
+                               0.42 - crouch * 0.07 - sit * 0.05 - lie * 0.19)
+        self.chest.rotation_euler = (math.radians(-30 * sit), 0, 0)
+        self.neck.set([(0, 0.24 - lie*0.04, 0.47 - crouch*0.07 - sit*0.04 - lie*0.20),
+                       (0, 0.34 - lie*0.05, 0.56 - crouch*0.09 - sit*0.04 - lie*0.28),
+                       (0, 0.40 - lie*0.06, 0.62 - crouch*0.10 - sit*0.04 - lie*0.34)],
+                      [0.145, 0.135, 0.125])
         for i, (sx, sy, tube) in enumerate(self.legs):
             sw = math.sin(phase * 2 * math.pi + (0 if i in (0, 3) else math.pi)) * walk
             lift = max(0.0, math.cos(phase * 2 * math.pi +
@@ -1107,20 +1202,28 @@ class Dog:
             front = sy > 0
             # pangkal di dalam badan -> bahu/paha berisi -> siku/hock ->
             # pergelangan -> paw; kaki belakang paha jauh lebih berisi
-            hip = (sx*0.115, sy, 0.42 - crouch*0.07)
-            upper = (sx*0.145, sy + 0.03*sw + (0.015 if front else -0.045),
-                     0.30 - crouch*0.05)
-            joint = (sx*0.15, sy + 0.07*sw + (0.045 if front else -0.075),
-                     0.185 + lift*0.5)
-            ankle = (sx*0.145, sy + 0.15*sw + (0.0 if front else 0.045), 0.055 + lift)
+            hip = (sx*0.115, sy - sit * (0.02 if front else 0.06),
+                   0.42 - crouch*0.07 - sit * (0.02 if front else 0.20) - lie * 0.20)
+            upper = (sx*0.145, sy + 0.03*sw + (0.015 if front else -0.045)
+                     + sit * (0.0 if front else 0.10) + lie * (0.16 if front else 0.05),
+                     0.30 - crouch*0.05 - sit * (0.0 if front else 0.16) - lie * 0.17)
+            joint = (sx*0.15, sy + 0.07*sw + (0.045 if front else -0.075)
+                     + sit * (0.0 if front else 0.20) + lie * (0.30 if front else 0.14),
+                     0.185 + lift*0.5 - sit * (0.0 if front else 0.10) - lie * 0.12)
+            ankle = (sx*0.145, sy + 0.15*sw + (0.0 if front else 0.045)
+                     + sit * (0.02 if front else 0.26) + lie * (0.42 if front else 0.20),
+                     0.055 + lift - lie * 0.01)
             tube.set([hip, upper, joint, ankle],
                      [0.062 if front else 0.082, 0.056 if front else 0.070,
                       0.040, 0.033])
             self.paws[i].location = (ankle[0], ankle[1] - 0.01, lift)
             self.paws[i].rotation_euler = (math.radians(-18*lift*10), 0, 0)
         wagx = math.sin(wag * 2 * math.pi) * 0.10
-        self.tail.set([(0, -0.32, 0.52 - crouch*0.07), (wagx*0.4, -0.47, 0.63),
-                       (wagx*0.8, -0.52, 0.76), (wagx, -0.50, 0.86)],
+        ground_tail = max(sit, lie)
+        self.tail.set([(0, -0.32 - sit*0.05, 0.52 - crouch*0.07 - sit*0.24 - lie*0.22),
+                       (wagx*0.4 + 0.10*ground_tail, -0.47, 0.63 - ground_tail*0.55),
+                       (wagx*0.8 + 0.20*ground_tail, -0.52, 0.76 - ground_tail*0.70),
+                       (wagx + 0.28*ground_tail, -0.50, 0.86 - ground_tail*0.80)],
                       [0.040, 0.034, 0.026, 0.016])
 
 class Peluru:
@@ -1816,37 +1919,40 @@ def build_set_b():
                  major_segments=20, minor_segments=10)
             box3(f"garpu_roda_{x}_{y}", (x, y, 0.105), (0.02, 0.055, 0.06), iron, bed, bev=0.005)
     for x in (-1.52, 0.52):  # palang kepala/kaki + jeruji
-        for z in (0.92, 0.62):
+        for z in (0.92, 0.56):
             prim('cyl', f"palang_ranjang_{x}_{z}", (x, 0.78, z), (0.019, 0.019, 0.48), iron, bed,
                  rot=(math.radians(90), 0, 0), vertices=12)
         for i in range(5):
-            prim('cyl', f"jeruji_ranjang_{x}_{i}", (x, 0.42 + i*0.18, 0.77),
-                 (0.010, 0.010, 0.15), iron, bed, vertices=10)
+            prim('cyl', f"jeruji_ranjang_{x}_{i}", (x, 0.42 + i*0.18, 0.74),
+                 (0.010, 0.010, 0.18), iron, bed, vertices=10)
     for y in (0.30, 1.26):  # rangka bawah kasur (bukan rel pemotong badan)
-        prim('cyl', f"rel_ranjang_{y}", (-0.5, y, 0.36), (0.020, 0.020, 1.02), iron, bed,
+        prim('cyl', f"rel_ranjang_{y}", (-0.5, y, 0.24), (0.020, 0.020, 1.02), iron, bed,
              rot=(0, math.radians(90), 0), vertices=12)
     for i in range(7):  # bilah penopang kasur
-        box3(f"bilah_ranjang_{i}", (-1.38 + i*0.295, 0.78, 0.435), (0.07, 0.92, 0.025),
+        box3(f"bilah_ranjang_{i}", (-1.38 + i*0.295, 0.78, 0.275), (0.07, 0.92, 0.025),
              wood_dark, bed, bev=0.005)
-    mattress = box3('kasur_ranjang', (-0.5, 0.78, 0.545), (2.0, 0.94, 0.17),
+    mattress = box3('kasur_ranjang', (-0.5, 0.78, 0.385), (2.0, 0.94, 0.17),
                     mat_color('kasur_mat', '#C9B696', rough=0.95, noise_scale=5, var=0.05), bed, bev=0.035)
     piping = Tube('piping_kasur', mat_color('piping_kasur', '#A98F68', rough=0.9), bed, outline=None)
-    piping.set([(-1.46, 0.35, 0.622), (0.46, 0.35, 0.622), (0.49, 0.78, 0.622),
-                (0.46, 1.21, 0.622), (-1.46, 1.21, 0.622), (-1.49, 0.78, 0.622),
-                (-1.46, 0.35, 0.622)], [0.0075]*7)
+    piping.set([(-1.46, 0.35, 0.462), (0.46, 0.35, 0.462), (0.49, 0.78, 0.462),
+                (0.46, 1.21, 0.462), (-1.46, 1.21, 0.462), (-1.49, 0.78, 0.462),
+                (-1.46, 0.35, 0.462)], [0.0075]*7)
     # seprai: grid berlipat gelombang panjang, juntai depan pendek + hem
     verts, faces, uvs = [], [], []
     nx, ny = 44, 26
     for j in range(ny + 1):
         v = j / ny   # 0 belakang -> 1 juntai bawah depan
         if v < 0.82:
-            y = 1.24 - (v / 0.82) * 0.90; z = 0.645
+            y = 1.24 - (v / 0.82) * 0.90; z = 0.485
         else:
-            t = (v - 0.82) / 0.18; y = 0.34 - 0.02 * math.sin(t * math.pi); z = 0.645 - t * 0.225
+            t = (v - 0.82) / 0.18; y = 0.34 - 0.02 * math.sin(t * math.pi); z = 0.485 - t * 0.225
         for i in range(nx + 1):
             u = i / nx; x = -1.50 + u * 2.0
             fold = 0.0045 * math.sin(u * 19 + v * 4) + 0.003 * math.sin(u * 9 - v * 6)
             zz = z + (fold if v < 0.82 else fold * 0.35)
+            if v < 0.82:  # lesakan berbobot di bawah pantat+paha Darto
+                dx = (x + 0.34) / 0.34; dy = (y - 0.52) / 0.27
+                zz -= 0.020 * math.exp(-(dx*dx + dy*dy))
             yy = y + (0.014 * math.sin(u * 25) * (v - 0.82) / 0.18 if v >= 0.82 else 0)
             verts.append((x, yy, zz)); uvs.append((u * 3.0, v * 1.8))
     for j in range(ny):
@@ -1857,35 +1963,39 @@ def build_set_b():
                      mat_kanvas('seprai_mat2', _tex_seprai(), rough=0.92, bump=0.05), bed, uvs)
     sol = sheet.modifiers.new('tebal', 'SOLIDIFY'); sol.thickness = 0.007
     hem = Tube('hem_seprai', mat_color('hem_seprai', '#D8DEE2', rough=0.92), bed, outline=None)
-    hem.set([(-1.50 + i*0.25, 0.322 + 0.012*math.sin(i*1.42), 0.422) for i in range(9)],
+    hem.set([(-1.50 + i*0.25, 0.322 + 0.012*math.sin(i*1.42), 0.262) for i in range(9)],
             [0.006]*9)
     # bantal + flange sarung bantal
     pillow_m = mat_color('bantal_mat', '#E2D8C4', rough=0.95, noise_scale=10, var=0.04)
-    box3('flange_bantal', (-1.20, 0.80, 0.652), (0.63, 0.45, 0.024), pillow_m, bed,
+    box3('flange_bantal', (-1.20, 0.80, 0.492), (0.63, 0.45, 0.024), pillow_m, bed,
          rot=(0, 0, math.radians(3)), bev=0.010)
-    pillow = box3('bantal_ranjang', (-1.20, 0.80, 0.700), (0.56, 0.38, 0.13), pillow_m, bed,
+    pillow = box3('bantal_ranjang', (-1.20, 0.80, 0.540), (0.56, 0.38, 0.13), pillow_m, bed,
                   rot=(0, math.radians(-3), math.radians(3)), bev=0.055)
-    prim('sphere', 'lekuk_bantal', (-1.20, 0.80, 0.762), (0.10, 0.07, 0.012),
+    prim('sphere', 'lekuk_bantal', (-1.20, 0.80, 0.602), (0.10, 0.07, 0.012),
          mat_color('lekuk_bantal', '#CFC2A8', rough=0.95), bed, segments=18, ring_count=10)
     # selimut lipat di kaki ranjang + gulungan lipatan + rumbai depan
     blanket_m = mat_kanvas('selimut_mat', _tex_selimut(), rough=0.95, bump=0.06, repeat=(1.6, 1.6))
-    box3('selimut_lipat', (0.18, 0.78, 0.668), (0.62, 0.96, 0.045), blanket_m, bed, bev=0.020)
-    box3('juntai_selimut', (0.18, 0.312, 0.595), (0.62, 0.032, 0.15), blanket_m, bed, bev=0.014)
-    prim('cyl', 'gulungan_selimut', (-0.115, 0.78, 0.690), (0.028, 0.028, 0.46), blanket_m, bed,
+    box3('selimut_lipat', (0.24, 0.78, 0.508), (0.56, 0.96, 0.045), blanket_m, bed, bev=0.020)
+    box3('juntai_selimut', (0.24, 0.312, 0.435), (0.56, 0.032, 0.15), blanket_m, bed, bev=0.014)
+    prim('cyl', 'gulungan_selimut', (-0.055, 0.78, 0.530), (0.028, 0.028, 0.46), blanket_m, bed,
          rot=(math.radians(90), 0, 0), vertices=18)
     for i in range(9):
         rumbai = Tube(f"rumbai_selimut_{i}", mat_color('rumbai_selimut', '#D8A85E', rough=0.95),
                       bed, outline=None)
-        fx = -0.06 + i*0.06
-        rumbai.set([(fx, 0.305, 0.655), (fx, 0.295, 0.600)], [0.0035, 0.0035])
+        fx = 0.00 + i*0.06
+        rumbai.set([(fx, 0.305, 0.495), (fx, 0.295, 0.440)], [0.0035, 0.0035])
     # nampan berbibir + gelas hero di ranjang sisi kanan Darto (diisi ACT-CUP)
     tray = bpy.data.objects.new('nampan_gelas', None)
-    bpy.context.collection.objects.link(tray); tray.parent = bed; tray.location = (-0.70, 0.52, 0.652)
+    bpy.context.collection.objects.link(tray); tray.parent = bed; tray.location = (-0.70, 0.52, 0.492)
     box3('dasar_nampan', (0, 0, 0), (0.30, 0.22, 0.014), wood_m, tray, bev=0.005)
     for sy in (-1, 1):
         box3(f"bibir_nampan_y{sy}", (0, sy*0.104, 0.016), (0.30, 0.012, 0.032), wood_dark, tray, bev=0.004)
     for sx in (-1, 1):
         box3(f"bibir_nampan_x{sx}", (sx*0.144, 0, 0.016), (0.012, 0.22, 0.032), wood_dark, tray, bev=0.004)
+    contact_blob('bayangan_duduk_darto', (-0.34, 0.50, 0.489), (0.31, 0.27, 0.007), bed, alpha=0.36)
+    contact_blob('bayangan_paha_darto', (-0.34, 0.34, 0.487), (0.27, 0.13, 0.006), bed, alpha=0.30)
+    contact_blob('bayangan_sandal_kanan', (-0.47, 0.10, 0.004), (0.11, 0.17, 0.005), bed, alpha=0.34)
+    contact_blob('bayangan_sandal_kiri', (-0.20, 0.12, 0.004), (0.11, 0.17, 0.005), bed, alpha=0.34)
     # ---- meja samping + teko + gelas + petromak
     tbl = bpy.data.objects.new('meja_samping', None)
     bpy.context.collection.objects.link(tbl); tbl.parent = root; tbl.location = (-1.98, 0.78, 0)
@@ -2390,14 +2500,14 @@ class Bench:
     def __init__(self):
         self.set = build_set_b()
         self.darto = Character('darto')
-        self.darto.root.location = (-0.25, 0.42, 0)
+        self.darto.root.location = (-0.34, 0.54, 0)
         self.darto.root.rotation_euler = (0, 0, math.radians(180))
         self.rani = Character('rani')
         self.rani.root.location = (-0.90, 1.42, 0)
         self.rani.root.rotation_euler = (0, 0, math.radians(167))
         self.cup = make_cup('gelas_hero', self.darto.root, scale=1.12)
         # tumpahan air di selimut kaki ranjang (lokal Darto)
-        self.spill = prim('cyl', 'tumpahan_air', (-0.32, 0.04, 0.693), (0.001, 0.001, 0.004),
+        self.spill = prim('cyl', 'tumpahan_air', (-0.32, 0.04, 0.533), (0.001, 0.001, 0.004),
                           mat_glass('tumpahan_mat', alpha=0.35, tint='#B9DCEC'),
                           self.darto.root, vertices=28)
         no_shadow(self.spill)
@@ -2407,12 +2517,12 @@ class Bench:
     def cup_local(self, F):
         """Posisi pusat gelas lokal Darto + tilt (rad, rotasi X lokal)."""
         if F < 2094:
-            return Vector((0.45, -0.08, 0.722)), 0.0
+            return Vector((0.36, -0.02, 0.562)), 0.0
         if F <= 2180:
-            pos = track(F, [(2094, (0.45, -0.08, 0.722)), (2106, (0.44, 0.02, 0.86)),
-                            (2124, (0.30, 0.20, 1.02)), (2138, (0.06, 0.34, 1.08)),
-                            (2144, (0.0, 0.385, 1.10)), (2170, (0.0, 0.385, 1.10)),
-                            (2180, (-0.14, 0.30, 1.04))])
+            pos = track(F, [(2094, (0.36, -0.02, 0.562)), (2106, (0.35, 0.04, 0.72)),
+                            (2124, (0.24, 0.20, 0.90)), (2138, (0.04, 0.34, 0.98)),
+                            (2144, (0.0, 0.385, 1.01)), (2170, (0.0, 0.385, 1.01)),
+                            (2180, (-0.14, 0.30, 0.95))])
             tilt = track(F, [(2094, 0.0), (2138, -0.08), (2146, -0.30), (2170, -0.27),
                              (2180, -0.12)])
             pos = Vector(pos)
@@ -2424,8 +2534,8 @@ class Bench:
         # jatuh ke seprai, terguling miring
         t = clamp01((F - 2180) / 11)
         fall = t * t
-        pos = Vector((-0.14 - 0.18 * t, 0.30 - 0.26 * t, 1.04 - 0.36 * fall))
-        if F > 2191: pos.z = 0.685 + 0.006 * math.sin((F - 2191) * 1.8) * math.exp(-(F - 2191) / 4)
+        pos = Vector((-0.14 - 0.18 * t, 0.30 - 0.26 * t, 0.95 - 0.41 * fall))
+        if F > 2191: pos.z = 0.540 + 0.006 * math.sin((F - 2191) * 1.8) * math.exp(-(F - 2191) / 4)
         return pos, -0.15 - 1.25 * smoothstep(t)
     def pose(self, F):
         H = self.darto.H
@@ -2442,26 +2552,26 @@ class Bench:
         # --- Darto duduk tepi ranjang
         grip_off = Vector((0.070, -0.012, 0.0))
         if F < 2084:
-            wrist_r = track(F, [(2076, (0.34, 0.36, 0.70)), (2082, (0.36, 0.30, 0.72)),
-                                (2084, (0.40, 0.18, 0.74))])
+            wrist_r = track(F, [(2076, (0.28, 0.32, 0.575)), (2082, (0.30, 0.24, 0.585)),
+                                (2084, (0.33, 0.12, 0.585))])
             gesture_r = 'rileks'
         elif F < 2094:
-            wrist_r = track(F, [(2084, (0.40, 0.18, 0.74)), (2092, (0.545, -0.075, 0.725)),
+            wrist_r = track(F, [(2084, (0.33, 0.12, 0.585)), (2092, (0.455, -0.025, 0.565)),
                                 (2094, tuple(cup_pos + grip_off))])
             gesture_r = 'terbuka'
         elif F <= 2176:
             wrist_r = tuple(cup_pos + grip_off)
             gesture_r = 'genggam' if F < 2172 else 'terbuka'
         else:
-            wrist_r = track(F, [(2176, tuple(Vector((-0.14, 0.30, 1.04)) + grip_off)),
-                                (2186, (0.05, 0.34, 1.06)), (2202, (0.20, 0.30, 1.00))])
+            wrist_r = track(F, [(2176, tuple(Vector((-0.14, 0.30, 0.95)) + grip_off)),
+                                (2186, (0.05, 0.34, 0.97)), (2202, (0.20, 0.30, 0.91))])
             gesture_r = 'terbuka' if F < 2188 else 'kepal'
         expr = ('lelah' if F < 2084 else 'gelisah' if F < 2100 else 'serius' if F < 2146
                 else 'ngeri' if F < 2186 else 'pasrah')
         if F in (2090, 2091, 2092, 2127, 2128, 2129): expr = 'kedip'
         head_shake = 1.1 * math.sin((F - 2146) / 30.0 * 2 * math.pi * 5) if 2146 <= F <= 2170 else 0
         self.darto.pose(dict(
-            hip_z=0.64, seated=1.0,
+            hip_z=0.55, seated=1.0, seat_z=0.485, seat_front_y=0.20,
             lean=track(F, [(2076, 7), (2090, 13), (2124, 10), (2146, 13), (2172, 15), (2202, 6)]),
             torso_yaw=track(F, [(2076, -4), (2092, -14), (2124, -6), (2146, 0), (2202, 7)]),
             torso_roll=track(F, [(2076, 0), (2092, 5), (2146, 0), (2202, -3)]),
@@ -2475,9 +2585,9 @@ class Bench:
                                (2146, (0.05, 1, -0.05)), (2186, (0.3, 0.4, -0.8))]),
             palm_r=track(F, [(2076, (-0.6, 0.2, -0.7)), (2088, (-1, 0.1, 0)),
                              (2202, (-0.4, -0.6, -0.4))]),
-            wrist_l=(-0.44, 0.26, 0.68), gesture_l='datar',
+            wrist_l=(-0.36, 0.04, 0.535), gesture_l='datar',
             finger_l=(0.05, 1, -0.18), palm_l=(0.1, 0.1, -1),
-            ankle_r=(0.26*H, 0.80*H, 0.10*H), ankle_l=(-0.28*H, 0.76*H, 0.10*H),
+            ankle_r=(0.27*H, 0.88*H, 0.10*H), ankle_l=(-0.29*H, 0.84*H, 0.10*H),
             foot_yaw_r=6, foot_yaw_l=-8, expr=expr))
         # --- Rani berdiri sisi seberang, buku register, tanpa tangan dekat wajah
         step_back = 0.10 * smoothstep((F - 2172) / 12)
