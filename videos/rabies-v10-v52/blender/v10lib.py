@@ -283,6 +283,8 @@ def outline_mat():
     e.inputs['Color'].default_value = INK; e.inputs['Strength'].default_value = 1.0
     nt.links.new(e.outputs[0], out.inputs['Surface'])
     m.use_backface_culling = True
+    try: m.shadow_method = 'NONE'
+    except Exception: pass
     _mats['kontur'] = m; return m
 
 def transparent_mat():
@@ -860,13 +862,23 @@ class Character:
             for k in range(sides):
                 a, b = j*sides+k, j*sides+(k+1) % sides
                 faces.append((a, b, b+sides, a+sides))
+        # tutup kelim bawah (kipas ke titik pusat): lonceng terbuka melempar
+        # bayangan cincin elips di lantai; tertutup = bayangan kain utuh
+        ci = len(verts); verts.append((0, 0, -(rings-1)*0.05)); uvs.append((0.5, 1.0))
+        base = (rings-1)*sides
+        for k in range(sides):
+            faces.append((base+k, ci, base+(k+1) % sides))
         ob = mesh_obj(name, verts, faces, mat, self.root, uvs)
         hull = add_outline(ob, 0.006)
+        # lonceng kain terbuka di bawah: bayangannya cincin elips di lantai
+        no_shadow(ob); no_shadow(hull)
+        try: mat.shadow_method = 'NONE'
+        except Exception: pass
         # ban pinggang/gulungan atas mengikuti pose bell
         band = prim('torus', name + '_ban', (0, 0, 0), (1, 0.74, 0.62), mat, self.root,
                     major_radius=0.40*self.H, minor_radius=0.030*self.H,
                     major_segments=40, minor_segments=10)
-        add_outline(band, 0.004)
+        no_shadow(band); no_shadow(add_outline(band, 0.004))
         return {'obj': ob, 'hull': hull, 'sides': sides, 'rings': rings, 'band': band}
     def _set_bell(self, bell, waist_z, length, seated, lean_y=0.0, seat_z=None, seat_front_y=0.20):
         """Drape kain: pinggang pas -> pinggul berisi -> mengikuti paha ->
@@ -898,6 +910,9 @@ class Character:
                 if seated > 0 and seat_z is not None and vy <= seat_front_y:
                     vz = max(vz, seat_z + 0.004)
                 verts.append((vx, vy, vz))
+        hem = verts[-sides:]
+        verts.append((sum(v[0] for v in hem)/sides, sum(v[1] for v in hem)/sides,
+                      sum(v[2] for v in hem)/sides + 0.03*H))
         for i, v in enumerate(verts): bell['obj'].data.vertices[i].co = v
         bell['obj'].data.update()
         update_hull(bell['obj'], bell['hull'])
