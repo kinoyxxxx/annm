@@ -96,7 +96,7 @@ def job_g0(key, outdir):
         for i, (nm, kw) in enumerate([('netral', {}), ('mengendus', dict(head_pitch=-32)),
                 ('waspada', dict(head_pitch=10, crouch=0.5)), ('ceria', dict(wag=0.3)),
                 ('merunduk', dict(crouch=1.0, head_pitch=-14))]):
-            dog.pose(**kw); shot(f'ekspresi_{nm}', 168, (0.30, -1.85, 0.78), (0, 0.15, 0.50), fov=30)
+            dog.pose(**kw); shot(f'ekspresi_{nm}', 168, (0.42, -2.65, 0.82), (0, 0.10, 0.48), fov=30)
         for i in range(10):
             dog.pose(phase=i / 10, walk=1.0, wag=i / 5, head_pitch=-8 + 10 * math.sin(i))
             shot(f'gestur_{i+1:02d}', 196)
