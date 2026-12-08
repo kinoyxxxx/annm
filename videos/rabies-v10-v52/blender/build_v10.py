@@ -208,7 +208,6 @@ def job_audit(outdir):
         for sx, sy in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
             box3(f'kaki_bangku_audit_{sx}_{sy}', (sx*0.40, -0.06 + sy*0.19, 0.165),
                  (0.06, 0.06, 0.33), wood, bench, bev=0.008)
-        contact_blob('bayangan_duduk_audit', (0, -0.02, 0.384), (0.30, 0.24, 0.006), bench, alpha=0.36)
         char = Character(key); root = char.root
         def shot(name, rotz, cpos=(0.18, -3.70, 0.82), ctgt=(0.18, 0.02, 0.60)):
             root.rotation_euler = (0, 0, math.radians(rotz))
@@ -219,9 +218,8 @@ def job_audit(outdir):
         shot('duduk_depan', 180)
         bench.hide_render = True
         for o in bench.children: o.hide_render = True
-        mat = box3('matras_audit', (0, -0.25, 0.03), (0.85, 1.90, 0.06),
+        mat = box3('matras_audit', (0.05, 0, 0.03), (1.95, 0.85, 0.06),
                    mat_color('matras_audit_mat', '#B9C4C9', rough=0.95, var=0.05), None, bev=0.02)
-        contact_blob('bayangan_bareng_audit', (0, -0.20, 0.064), (0.34, 0.75, 0.006), None, alpha=0.30)
         char.pose(lying_pose(char, 0.06)); shot('berbaring_samping', 262, (-0.05, -6.40, 0.72), (-0.05, 0.02, 0.30))
         mat.hide_render = True
         char.pose(standing_pose(char)); shot('berdiri_samping', 262)
@@ -229,7 +227,6 @@ def job_audit(outdir):
     # anjing: duduk/berbaring/berdiri/jalan
     clear_scene(); setup_world('#20242B', 0.5)
     cam = finish_setup((720, 1280), 24); build_studio(dark=False)
-    contact_blob('bayangan_anjing_audit', (0, 0, 0.004), (0.34, 0.55, 0.005), None, alpha=0.32)
     dog = Dog(); root = dog.root
     def dshot(name):
         root.rotation_euler = (0, 0, math.radians(262))
