@@ -27,10 +27,11 @@ def link(obj, parent=None):
     return obj
 
 def no_shadow(obj):
-    try: obj.cycles_visibility.shadow = False
-    except Exception:
-        try: obj.visible_shadow = False
+    for attr in ('visible_shadow',):
+        try: setattr(obj, attr, False)
         except Exception: pass
+    try: obj.cycles_visibility.shadow = False
+    except Exception: pass
     return obj
 
 def smooth(obj):
@@ -875,7 +876,7 @@ class Character:
             t = j / (rings - 1)
             # profil radius: pas pinggang, berisi pinggul, ramping paha, kelim lepas
             r = (0.398 + 0.038*math.sin(min(1.0, t*1.6)*math.pi*0.72)
-                 - 0.030*t + 0.052*(t**3) + seated*0.05*t) * H
+                 - 0.030*t + 0.052*(t**3) + seated*0.085*t) * H
             cy = lean_y + seated * 0.40*H * (t ** 1.25)
             cz = waist_z - t * length * (1 - 0.42 * seated) + seated * 0.05*H * t
             for k in range(sides):
@@ -2023,7 +2024,7 @@ def build_set_b():
         rumbai.set([(fx, 0.305, 0.495), (fx, 0.295, 0.440)], [0.0035, 0.0035])
     # nampan berbibir + gelas hero di ranjang sisi kanan Darto (diisi ACT-CUP)
     tray = bpy.data.objects.new('nampan_gelas', None)
-    bpy.context.collection.objects.link(tray); tray.parent = bed; tray.location = (-0.70, 0.52, 0.492)
+    bpy.context.collection.objects.link(tray); tray.parent = bed; tray.location = (-0.70, 0.52, 0.486)
     box3('dasar_nampan', (0, 0, 0), (0.30, 0.22, 0.014), wood_m, tray, bev=0.005)
     for sy in (-1, 1):
         box3(f"bibir_nampan_y{sy}", (0, sy*0.104, 0.016), (0.30, 0.012, 0.032), wood_dark, tray, bev=0.004)
@@ -2554,9 +2555,9 @@ class Bench:
     def cup_local(self, F):
         """Posisi pusat gelas lokal Darto + tilt (rad, rotasi X lokal)."""
         if F < 2094:
-            return Vector((0.36, -0.02, 0.562)), 0.0
+            return Vector((0.36, -0.02, 0.556)), 0.0
         if F <= 2180:
-            pos = track(F, [(2094, (0.36, -0.02, 0.562)), (2106, (0.35, 0.04, 0.72)),
+            pos = track(F, [(2094, (0.36, -0.02, 0.556)), (2106, (0.35, 0.04, 0.72)),
                             (2124, (0.24, 0.20, 0.90)), (2138, (0.04, 0.34, 0.98)),
                             (2144, (0.0, 0.385, 1.01)), (2170, (0.0, 0.385, 1.01)),
                             (2180, (-0.14, 0.30, 0.95))])
