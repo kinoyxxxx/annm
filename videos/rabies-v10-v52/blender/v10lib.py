@@ -268,6 +268,8 @@ def contact_blob(name, loc, scale, parent, alpha=0.34):
     except Exception:
         try: m.blend_method = 'BLEND'
         except Exception: pass
+    try: m.shadow_method = 'NONE'
+    except Exception: pass
     ob = mesh_obj(name, verts, faces, m, parent, uvs)
     ob.location = loc; ob.scale = (scale[0], scale[1], 1)
     no_shadow(ob); return ob
@@ -2030,8 +2032,6 @@ def build_set_b():
         box3(f"bibir_nampan_y{sy}", (0, sy*0.104, 0.016), (0.30, 0.012, 0.032), wood_dark, tray, bev=0.004)
     for sx in (-1, 1):
         box3(f"bibir_nampan_x{sx}", (sx*0.144, 0, 0.016), (0.012, 0.22, 0.032), wood_dark, tray, bev=0.004)
-    contact_blob('bayangan_duduk_darto', (-0.34, 0.50, 0.489), (0.31, 0.27, 0.007), bed, alpha=0.36)
-    contact_blob('bayangan_paha_darto', (-0.34, 0.34, 0.487), (0.27, 0.13, 0.006), bed, alpha=0.30)
     # ---- meja samping + teko + gelas + petromak
     tbl = bpy.data.objects.new('meja_samping', None)
     bpy.context.collection.objects.link(tbl); tbl.parent = root; tbl.location = (-1.98, 0.78, 0)
