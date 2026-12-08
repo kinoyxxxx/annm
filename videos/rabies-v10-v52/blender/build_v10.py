@@ -191,9 +191,63 @@ def job_still(F, which, out, backend='eevee'):
     t0 = time.time(); render_to(out)
     print(f"STILL_DONE {out} {time.time()-t0:.1f}s backend={backend} lint_ok={lint['ok']}")
 
+def job_audit(outdir):
+    """Audit pose kontak permukaan semua karakter: duduk/berbaring/berdiri/
+    jalan, sudut samping (profil kontak) + depan untuk duduk. Bangku kayu
+    permukaan 0,38 m + matras 0,06 m + bayangan kontak."""
+    os.makedirs(outdir, exist_ok=True)
+    wood = mat_tex('kayu_mat', 'kayu.png', rough=0.72)
+    for key in ('darto', 'rani', 'dito'):
+        clear_scene(); setup_world('#20242B', 0.5)
+        cam = finish_setup((720, 1280), 24)
+        build_studio(dark=False)
+        # bangku: permukaan duduk z=0,38, tepi depan lokal y=+0,20 dari root
+        bench = bpy.data.objects.new('bangku_audit', None)
+        bpy.context.collection.objects.link(bench)
+        box3('dudukan_bangku_audit', (0, -0.06, 0.355), (0.95, 0.52, 0.05), wood, bench, bev=0.010)
+        for sx, sy in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+            box3(f'kaki_bangku_audit_{sx}_{sy}', (sx*0.40, -0.06 + sy*0.19, 0.165),
+                 (0.06, 0.06, 0.33), wood, bench, bev=0.008)
+        contact_blob('bayangan_duduk_audit', (0, -0.02, 0.384), (0.30, 0.24, 0.006), bench, alpha=0.36)
+        contact_blob('bayangan_kaki_audit_r', (0.13, 0.40, 0.004), (0.11, 0.17, 0.005), bench, alpha=0.34)
+        contact_blob('bayangan_kaki_audit_l', (-0.14, 0.38, 0.004), (0.11, 0.17, 0.005), bench, alpha=0.34)
+        char = Character(key); root = char.root
+        def shot(name, rotz, cpos=(0, -2.9, 0.78), ctgt=(0, 0.05, 0.58)):
+            root.rotation_euler = (0, 0, math.radians(rotz))
+            aim_camera(cam, cpos, ctgt, 36, 0, fstop=4.0)
+            t0 = time.time(); render_to(os.path.join(outdir, f'{key}_{name}.png'))
+            print(f"RENDER {key}_{name} {time.time()-t0:.1f}s", flush=True)
+        char.pose(seated_pose(char, 0.38)); shot('duduk_samping', 262)
+        shot('duduk_depan', 180)
+        bench.hide_render = True
+        for o in bench.children: o.hide_render = True
+        mat = box3('matras_audit', (0, -0.25, 0.03), (0.85, 1.90, 0.06),
+                   mat_color('matras_audit_mat', '#B9C4C9', rough=0.95, var=0.05), None, bev=0.02)
+        contact_blob('bayangan_bareng_audit', (0, -0.20, 0.064), (0.34, 0.75, 0.006), None, alpha=0.30)
+        char.pose(lying_pose(char, 0.06)); shot('berbaring_samping', 262, (0, -3.1, 0.62), (0, -0.05, 0.34))
+        mat.hide_render = True
+        char.pose(standing_pose(char)); shot('berdiri_samping', 262)
+        char.pose(standing_pose(char, phase=0.22, walk=1.0)); shot('jalan_samping', 262)
+    # anjing: duduk/berbaring/berdiri/jalan
+    clear_scene(); setup_world('#20242B', 0.5)
+    cam = finish_setup((720, 1280), 24); build_studio(dark=False)
+    contact_blob('bayangan_anjing_audit', (0, 0, 0.004), (0.34, 0.55, 0.005), None, alpha=0.32)
+    dog = Dog(); root = dog.root
+    def dshot(name):
+        root.rotation_euler = (0, 0, math.radians(262))
+        aim_camera(cam, (0, -3.2, 0.66), (0, 0.02, 0.40), 36, 0, fstop=4.0)
+        t0 = time.time(); render_to(os.path.join(outdir, f'anjing_{name}.png'))
+        print(f"RENDER anjing_{name} {time.time()-t0:.1f}s", flush=True)
+    dog.pose(sit=1.0); dshot('duduk_samping')
+    dog.pose(lie=1.0); dshot('berbaring_samping')
+    dog.pose(); dshot('berdiri_samping')
+    dog.pose(phase=0.3, walk=1.0, wag=0.4); dshot('jalan_samping')
+    print("AUDIT_DONE")
+
 if __name__ == '__main__':
     args = sys.argv[sys.argv.index('--') + 1:]
     if args[0] == 'g0': job_g0(args[1], args[2])
     elif args[0] == 'bench': job_bench(int(args[1]), int(args[2]), args[3])
+    elif args[0] == 'audit': job_audit(args[1])
     elif args[0] == 'still':
         job_still(int(args[1]), args[2], args[3], args[4] if len(args) > 4 else 'eevee')
