@@ -868,6 +868,10 @@ class Character:
         base = (rings-1)*sides
         for k in range(sides):
             faces.append((base+k, ci, base+(k+1) % sides))
+        # tutup lubang pinggang juga: solid tertutup penuh
+        ti = len(verts); verts.append((0, 0, 0.02)); uvs.append((0.5, 0.0))
+        for k in range(sides):
+            faces.append((k, (k+1) % sides, ti))
         ob = mesh_obj(name, verts, faces, mat, self.root, uvs)
         hull = add_outline(ob, 0.006)
         # lonceng kain terbuka di bawah: bayangannya cincin elips di lantai
@@ -913,6 +917,9 @@ class Character:
         hem = verts[-sides:]
         verts.append((sum(v[0] for v in hem)/sides, sum(v[1] for v in hem)/sides,
                       sum(v[2] for v in hem)/sides + 0.03*H))
+        top = verts[:sides]
+        verts.append((sum(v[0] for v in top)/sides, sum(v[1] for v in top)/sides,
+                      sum(v[2] for v in top)/sides + 0.02*H))
         for i, v in enumerate(verts): bell['obj'].data.vertices[i].co = v
         bell['obj'].data.update()
         update_hull(bell['obj'], bell['hull'])
