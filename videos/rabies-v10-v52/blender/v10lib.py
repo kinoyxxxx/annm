@@ -879,11 +879,10 @@ class Character:
         try: mat.shadow_method = 'NONE'
         except Exception: pass
         # ban pinggang/gulungan atas mengikuti pose bell
-        band = prim('torus', name + '_ban', (0, 0, 0), (1, 0.74, 0.62), mat, self.root,
-                    major_radius=0.40*self.H, minor_radius=0.030*self.H,
-                    major_segments=40, minor_segments=10)
-        no_shadow(band); no_shadow(add_outline(band, 0.004))
-        return {'obj': ob, 'hull': hull, 'sides': sides, 'rings': rings, 'band': band}
+        # TANPA ban pinggang terpisah: torus/silinder ban melempar bayangan
+        # cincin elips di lantai (shadow_method NONE tidak dihormati Eevee
+        # untuk material cel ini); tepi atas lonceng + kontur cukup terbaca
+        return {'obj': ob, 'hull': hull, 'sides': sides, 'rings': rings, 'band': None}
     def _set_bell(self, bell, waist_z, length, seated, lean_y=0.0, seat_z=None, seat_front_y=0.20):
         """Drape kain: pinggang pas -> pinggul berisi -> mengikuti paha ->
         kelim sedikit melebar bergelombang, lipatan vertikal makin dalam
@@ -923,8 +922,7 @@ class Character:
         for i, v in enumerate(verts): bell['obj'].data.vertices[i].co = v
         bell['obj'].data.update()
         update_hull(bell['obj'], bell['hull'])
-        bell['band'].location = (0, lean_y, waist_z + 0.012*H)
-        bell['band'].scale = (1.0, 0.74, 0.62)
+        pass  # ban pinggang ditiadakan (bayangan cincin)
 
     def _rani_extra(self):
         H = self.H
