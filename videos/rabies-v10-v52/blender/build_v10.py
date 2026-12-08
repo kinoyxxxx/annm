@@ -212,7 +212,7 @@ def job_audit(outdir):
         contact_blob('bayangan_kaki_audit_r', (0.13, 0.40, 0.004), (0.11, 0.17, 0.005), bench, alpha=0.34)
         contact_blob('bayangan_kaki_audit_l', (-0.14, 0.38, 0.004), (0.11, 0.17, 0.005), bench, alpha=0.34)
         char = Character(key); root = char.root
-        def shot(name, rotz, cpos=(0, -2.9, 0.78), ctgt=(0, 0.05, 0.58)):
+        def shot(name, rotz, cpos=(0.18, -3.70, 0.82), ctgt=(0.18, 0.02, 0.60)):
             root.rotation_euler = (0, 0, math.radians(rotz))
             aim_camera(cam, cpos, ctgt, 36, 0, fstop=4.0)
             t0 = time.time(); render_to(os.path.join(outdir, f'{key}_{name}.png'))
@@ -224,7 +224,7 @@ def job_audit(outdir):
         mat = box3('matras_audit', (0, -0.25, 0.03), (0.85, 1.90, 0.06),
                    mat_color('matras_audit_mat', '#B9C4C9', rough=0.95, var=0.05), None, bev=0.02)
         contact_blob('bayangan_bareng_audit', (0, -0.20, 0.064), (0.34, 0.75, 0.006), None, alpha=0.30)
-        char.pose(lying_pose(char, 0.06)); shot('berbaring_samping', 262, (0, -3.1, 0.62), (0, -0.05, 0.34))
+        char.pose(lying_pose(char, 0.06)); shot('berbaring_samping', 262, (0.05, -4.35, 0.66), (0.05, 0.02, 0.30))
         mat.hide_render = True
         char.pose(standing_pose(char)); shot('berdiri_samping', 262)
         char.pose(standing_pose(char, phase=0.22, walk=1.0)); shot('jalan_samping', 262)
@@ -235,7 +235,7 @@ def job_audit(outdir):
     dog = Dog(); root = dog.root
     def dshot(name):
         root.rotation_euler = (0, 0, math.radians(262))
-        aim_camera(cam, (0, -3.2, 0.66), (0, 0.02, 0.40), 36, 0, fstop=4.0)
+        aim_camera(cam, (0.10, -4.05, 0.70), (0.10, 0.02, 0.42), 36, 0, fstop=4.0)
         t0 = time.time(); render_to(os.path.join(outdir, f'anjing_{name}.png'))
         print(f"RENDER anjing_{name} {time.time()-t0:.1f}s", flush=True)
     dog.pose(sit=1.0); dshot('duduk_samping')
