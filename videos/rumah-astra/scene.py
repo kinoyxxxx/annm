@@ -36,12 +36,18 @@ def scan(name,asset,tile,paint=None,mix=0,bump=.65,wet=False):
     link(color,bs.inputs['Base Color'])
     norm=n.new('ShaderNodeNormalMap');link(photo('normal',True),norm.inputs['Color']);norm.inputs['Strength'].default_value=bump
     if wet:
-        # Scanned aggregate and fractures drive the wet road at their measured scale.
-        rough=n.new('ShaderNodeMapRange');rough.inputs['To Min'].default_value=.22;rough.inputs['To Max'].default_value=.60
-        link(photo('rough',True),rough.inputs['Value']);link(rough.outputs[0],bs.inputs['Roughness'])
-        tint=n.new('ShaderNodeMixRGB');tint.blend_type='MULTIPLY';tint.inputs[0].default_value=.92
-        link(color,tint.inputs[1]);tint.inputs[2].default_value=(.31,.33,.35,1);link(tint.outputs[0],bs.inputs['Base Color'])
-        bs.inputs['Coat Weight'].default_value=.13;bs.inputs['Coat Roughness'].default_value=.23
+        # Local wet depressions share the road geometry, with scan detail breaking up each edge.
+        uvw=n.new('ShaderNodeTexCoord')
+        patch=n.new('ShaderNodeTexNoise');link(uvw.outputs['UV'],patch.inputs[0]);patch.inputs['Scale'].default_value=2.8;patch.inputs['Detail'].default_value=6.;patch.inputs['Distortion'].default_value=.33
+        mask=n.new('ShaderNodeValToRGB');link(patch.outputs[0],mask.inputs[0])
+        for e,pos,val in zip(mask.color_ramp.elements,[.50,.557],[0.,1.]):
+            e.position=pos;e.color=(val,val,val,1)
+        photo_rough=photo('rough',True)
+        rough=n.new('ShaderNodeMapRange');rough.inputs['To Min'].default_value=.32;rough.inputs['To Max'].default_value=.66;link(photo_rough,rough.inputs['Value'])
+        pooled=n.new('ShaderNodeMixRGB');link(mask.outputs[0],pooled.inputs[0]);link(rough.outputs[0],pooled.inputs[1]);pooled.inputs[2].default_value=(.09,.09,.09,1);link(pooled.outputs[0],bs.inputs['Roughness'])
+        tint=n.new('ShaderNodeMixRGB');tint.blend_type='MULTIPLY';tint.inputs[0].default_value=.78;link(color,tint.inputs[1]);tint.inputs[2].default_value=(.48,.50,.48,1);link(tint.outputs[0],bs.inputs['Base Color'])
+        strength=n.new('ShaderNodeMapRange');strength.inputs['To Min'].default_value=.81;strength.inputs['To Max'].default_value=.035;link(mask.outputs[0],strength.inputs['Value']);link(strength.outputs[0],norm.inputs['Strength'])
+        bs.inputs['Coat Weight'].default_value=.10;bs.inputs['Coat Roughness'].default_value=.20
     elif (ASSETS/asset/'rough.jpg').exists():link(photo('rough',True),bs.inputs['Roughness'])
     link(norm.outputs[0],bs.inputs['Normal'])
     return m
@@ -56,7 +62,7 @@ dirty=scan('Kapur terkelupas','cracked_concrete_wall',3.1,(.26,.23,.17),.36)
 oldpaint=scan('Plester kelabu hijau','cracked_concrete_wall',2.6,(.18,.26,.22),.56)
 brick=scan('Pasangan bata','brick_wall_006',1.9)
 dirt=scan('Tanah galian','brown_mud_leaves_01',2.15,(.135,.077,.042),.30)
-road=scan('Aspal diguyur hujan','road_damaged_clean',3.12,bump=.55,wet=True)
+road=scan('Aspal diguyur hujan','asphalt_02',4.30,bump=.80,wet=True)
 wood=scan('Jati diminyaki','weathered_planks',.90,(.32,.174,.072),.60,.34)
 tile=scan('Genteng bakar','clay_roof_tiles_02',1.8,(.15,.067,.034),.6,.75)
 gravel=scan('Kerikil','gravel_floor',.9)
@@ -345,8 +351,31 @@ for i,(xa,xb) in enumerate([(-34,-19.5),(-19.5,-6.5),(-6.5,7.9),(7.9,21)]):
         y=-3.44+j*.30;z=7.18 if j<3 else 6.42
         sag=.38+.10*j
         wire('Kabel udara',[(xa,y,z),((xa+xb)/2,y+.11,z-sag),(xb,y,z+.015)],.009 if j<3 else .015,black)
-for x in [-12,-4.0,5.4]:
-    wire('Kabel sambungan',[(x-2,-2.54,5.79),(x-.88,-.83,4.21),(x,.41,3.79)],.012,black)
+for px,x,z in [(-19.5,-14.0,3.64),(-6.5,-4.0,4.02),(7.9,5.4,3.54)]:
+    wire('Kabel sambungan',[(px,-2.54,6.42),((px+x)/2,-.83,z+.19),(x,.41,z)],.012,black)
+
+# Utilities on the exposed side of the existing house, with hardware and water stains.
+x=-2.91;y=1.91;z=3.40
+box('AC tetangga',(x,y,z),(.36,.74,.46),soffit,bevel=.024)
+rod('Kipas luar',(x+.18,y+.09,z),(x+.197,y+.09,z),.158,iron)
+for j in range(10):
+    box('Kisi kondensor',(x+.21,y-.18,z-.174+j*.037),(.018,.26,.014),al)
+for j in range(7):
+    ob=box('Tralis kipas',(x+.208,y+.09,z),(.012,.307,.014),concrete);ob.rotation_euler.x=pi*j/7
+for yy in [y-.24,y+.24]:
+    box('Konsol siku',(x,yy,z-.27),(.45,.04,.035),iron)
+wire('Selang pembuangan',[(x+.06,y+.38,z-.14),(x+.11,y+.52,z-.40),(x+.11,y+.51,.52),(x+.11,y+.69,.36)],.014,porcelain)
+for j in range(5):
+    box('Roster samping',(-2.922,3.41+j*.20,3.78),(.028,.145,.118),iron)
+for i in range(85):
+    xx=rng.uniform(-2.61,2.65);yy=rng.uniform(.15,5.8);r=rng.uniform(.025,.105)
+    vs=[(xx-r,yy-.38*r,.049),(xx-.17*r,yy-r,.049),(xx+r,yy-.31*r,.049),(xx+.71*r,yy+.70*r,.049),(xx-.55*r,yy+.61*r,.049),(xx,yy,.05+r*.62)]
+    mesh('Pecahan batu kavling',vs,[(k,(k+1)%5,5) for k in range(5)],gravel if i%4 else concrete,1,48)
+for xx in [-2.89,-1.12,.59,2.72]:
+    for zz in [1.65,3.10,4.51]:
+        for ii in range(3):
+            wire('Ikat perancah',[(xx-.033,-.69,zz-.025+ii*.014),(xx+.025,-.704,zz+.007+ii*.014),(xx+.042,-.655,zz+.021+ii*.014)],.0058,black,79,157)
+
 # Both exposed footings and active structure carry temporary bamboo scaffolds.
 for x in [-2.89,-1.12,.59,2.72]:
     for y in [-.65,-.34]:
@@ -432,14 +461,6 @@ rod('Talang sisi rendah',(-3.03,-.99,6.50),(-3.03,6.72,6.50),.061,iron,148)
 wire('Pipa buangan',[(-3.03,-.57,6.49),(-3.04,-.52,6.30),(-2.83,.02,6.09),(-2.83,.02,.38),(-2.83,-.23,.20)],.044,iron,156)
 for j in range(4):
     box('Bibir tangga',(1.88,-1.757+j*.25,.186*(j+1)-.014),(1.57,.049,.035),concrete,56+j,bevel=.006)
-poolmat=base('Film air hujan',(.041,.045,.039),.11,.12)
-poolmat.node_tree.nodes.get('Principled BSDF').inputs['Coat Weight'].default_value=.70
-for xc,yc,rx,ry in [(-1.86,-1.37,1.10,.23),(.33,-2.14,.91,.20),(-2.11,-3.7,1.20,.32),(2.78,-2.76,.69,.17),(-4.03,-1.65,.74,.20)]:
-    coords=[]
-    for k in range(53):
-        a=2*pi*k/53;v=1+.14*sin(3*a+xc)+.13*cos(5*a-yc)+.064*sin(13*a)
-        coords.append((xc+rx*v*cos(a),yc+ry*v*sin(a),-.011))
-    mesh('Genangan sisa hujan',coords,[tuple(range(len(coords)))],poolmat)
 for j in range(4):
     x0=-5+j*2.33;y0=-2.16-.72*(j%2)
     wire('Retak aspal',[(x0+k*.16,y0+.085*sin(1.7*k+j)+k*.029,-.012) for k in range(9)],.0038,black)
@@ -460,9 +481,10 @@ camdata.sensor_fit='VERTICAL';camdata.sensor_height=32;camdata.lens=27.3
 camdata.dof.use_dof=True;camdata.dof.aperture_fstop=7.1
 def pose(frame):
     t=(frame-1)/299;ease=t*t*(3-2*t)
-    x=7.62-.48*ease;y=-10.04+1.43*ease;z=3.38-1.62*ease
+    x=7.62-.48*ease;y=-10.04+1.43*ease;z=4.70-2.94*min(1,t*1.40)**.86
+    camdata.lens=27.3+2.2*(1-min(1,t*2.2))
     camera.location=(x+.019*sin(t*8.6),y+.010*cos(t*6.4),z+.015*sin(t*10.2))
-    aim=Vector((.0+.08*ease,.55,1.68+1.72*min(1,t*1.95)**.84));delta=aim-camera.location
+    aim=Vector((.0+.08*ease,.55+1.35*(1-min(1,t*2)),1.15+2.30*min(1,t*2.28)**.88));delta=aim-camera.location
     camera.rotation_euler=delta.to_track_quat('-Z','Y').to_euler();camera.rotation_euler.rotate_axis('Z',.00165*sin(t*6.8));camdata.dof.focus_distance=delta.length
     bg.inputs['Strength'].default_value=.93-.61*ease
     sc.view_settings.exposure=.04
