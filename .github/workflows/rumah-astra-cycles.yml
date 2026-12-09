@@ -1,0 +1,50 @@
+name: rumah-astra-cycles
+run-name: rumah-astra ${{ inputs.tag }}
+on:
+  workflow_dispatch:
+    inputs:
+      tag: {required: true, type: string}
+      chunks: {required: true, type: string}
+      samples: {required: true, type: string}
+      percent: {required: true, type: string}
+permissions:
+  contents: write
+jobs:
+  render:
+    name: frame ${{ matrix.chunk }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        chunk: ${{ fromJSON(inputs.chunks) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: videos/rumah-astra
+          filter: blob:none
+      - name: Install Blender
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends blender > /tmp/astra-install.log
+          blender -v | head -1
+      - name: Resolve assets and render
+        working-directory: videos/rumah-astra
+        env:
+          CHUNK: ${{ matrix.chunk }}
+          SAMPLES: ${{ inputs.samples }}
+          PERCENT: ${{ inputs.percent }}
+        run: |
+          python3 fetch.py
+          mkdir out
+          blender -b --python-exit-code 1 -P scene.py -- "$CHUNK" "$SAMPLES" "$PERCENT" out > /tmp/astra-render.log 2>&1 || { tail -60 /tmp/astra-render.log; exit 1; }
+          cat out/timings.json
+          tar -C out -cf "frames-${CHUNK}.tar" .
+      - name: Return frames
+        working-directory: videos/rumah-astra
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          CHUNK: ${{ matrix.chunk }}
+        run: gh release upload "$TAG" "frames-${CHUNK}.tar" --clobber
