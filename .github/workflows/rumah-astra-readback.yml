@@ -1,0 +1,46 @@
+name: rumah-astra-readback
+run-name: readback ${{ inputs.tag }}
+on:
+  workflow_dispatch:
+    inputs:
+      tag: {type: string, required: true}
+permissions:
+  contents: write
+jobs:
+  readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Make verified frame archives readable through the repository API
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          python3 - <<'PY'
+          import base64,hashlib,json,os,subprocess,tempfile
+          from pathlib import Path
+          repo=os.environ['GITHUB_REPOSITORY'];tag=os.environ['TAG']
+          assert tag.startswith('rumah-astra-')
+          def gh(*args, payload=None):
+              result=subprocess.run(['gh',*args],input=json.dumps(payload).encode() if payload else None,capture_output=True,check=True)
+              return json.loads(result.stdout) if result.stdout else {}
+          with tempfile.TemporaryDirectory() as work:
+              release=gh('api',f'repos/{repo}/releases/tags/{tag}')
+              for asset in release['assets']:
+                  name=asset['name']
+                  assert name.startswith('frames-') and name.endswith('.tar') and '/' not in name
+                  path=Path(work)/name
+                  subprocess.run(['gh','release','download',tag,'-R',repo,'-p',name,'-D',work],check=True)
+                  data=path.read_bytes();assert len(data)==asset['size']
+                  digest=asset.get('digest')
+                  if digest: assert digest=='sha256:'+hashlib.sha256(data).hexdigest()
+                  parts=[]
+                  for start in range(0,len(data),4*1024*1024):
+                      piece=data[start:start+4*1024*1024]
+                      response=gh('api','-X','POST',f'repos/{repo}/git/blobs','--input','-',payload={'encoding':'base64','content':base64.b64encode(piece).decode()})
+                      parts.append(response['sha'])
+                  label='git:'+','.join(parts)
+                  gh('api','-X','PATCH',f"repos/{repo}/releases/assets/{asset['id']}",'-f','label='+label)
+                  path.unlink()
+                  print(name,len(data),len(parts),flush=True)
+          PY
