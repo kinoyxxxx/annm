@@ -37,17 +37,17 @@ def scan(name,asset,tile,paint=None,mix=0,bump=.65,wet=False):
     norm=n.new('ShaderNodeNormalMap');link(photo('normal',True),norm.inputs['Color']);norm.inputs['Strength'].default_value=bump
     if wet:
         coord=n.new('ShaderNodeTexCoord');noise=n.new('ShaderNodeTexNoise');link(coord.outputs['UV'],noise.inputs[0]);noise.inputs['Scale'].default_value=1.6;noise.inputs['Detail'].default_value=4
-        ramp=n.new('ShaderNodeValToRGB');link(noise.outputs[0],ramp.inputs[0]);ramp.color_ramp.elements[0].position=.41;ramp.color_ramp.elements[0].color=(.028,.028,.028,1);ramp.color_ramp.elements[1].position=.57;ramp.color_ramp.elements[1].color=(.57,.57,.57,1)
+        ramp=n.new('ShaderNodeValToRGB');link(noise.outputs[0],ramp.inputs[0]);ramp.color_ramp.elements[0].position=.41;ramp.color_ramp.elements[0].color=(.205,.205,.205,1);ramp.color_ramp.elements[1].position=.57;ramp.color_ramp.elements[1].color=(.76,.76,.76,1)
         link(ramp.outputs[0],bs.inputs['Roughness']);link(ramp.outputs[0],norm.inputs['Strength'])
         tint=n.new('ShaderNodeMixRGB');tint.blend_type='MULTIPLY';tint.inputs[0].default_value=.90;link(color,tint.inputs[1]);link(ramp.outputs[0],tint.inputs[2]);link(tint.outputs[0],bs.inputs['Base Color'])
-        bs.inputs['Coat Weight'].default_value=.42;bs.inputs['Coat Roughness'].default_value=.12
+        bs.inputs['Coat Weight'].default_value=.10;bs.inputs['Coat Roughness'].default_value=.26
     elif (ASSETS/asset/'rough.jpg').exists():link(photo('rough',True),bs.inputs['Roughness'])
     link(norm.outputs[0],bs.inputs['Normal'])
     return m
 def glow(name,col,strength):
     m=base(name,col);b=m.node_tree.nodes.get('Principled BSDF');b.inputs['Emission Color'].default_value=(*col,1);b.inputs['Emission Strength'].default_value=strength;return m
 
-plaster=scan('Cat mineral gading','plastered_wall_02',2.45,(.84,.78,.68),.78,.35)
+plaster=scan('Cat mineral gading','plastered_wall_02',2.45,(.82,.80,.72),.59,.60)
 soffit=scan('Plafon krem','plastered_wall_04',3,(.70,.64,.54),.70,.25)
 concrete=scan('Bekas cetak beton','concrete_wall_005',2.8)
 stone=scan('Batu teras','concrete_pavement',2.3,(.27,.24,.19),.18)
@@ -56,7 +56,7 @@ oldpaint=scan('Plester kelabu hijau','cracked_concrete_wall',2.6,(.18,.26,.22),.
 brick=scan('Pasangan bata','brick_wall_006',1.9)
 dirt=scan('Tanah galian','brown_mud_leaves_01',2.15,(.135,.077,.042),.30)
 road=scan('Aspal diguyur hujan','asphalt_04',2.3,wet=True)
-wood=scan('Jati diminyaki','weathered_planks',.90,(.26,.135,.060),.44,.26)
+wood=scan('Jati diminyaki','weathered_planks',.90,(.32,.174,.072),.60,.34)
 tile=scan('Genteng bakar','clay_roof_tiles_02',1.8,(.15,.067,.034),.6,.75)
 gravel=scan('Kerikil','gravel_floor',.9)
 iron=base('Besi hitam berpatina',(.072,.080,.074),.46,.53)
@@ -107,9 +107,9 @@ def wire(name,pts,r,mat,start=1,end=301):
 
 def area(name,loc,target,power,color,size,start=1):
     d=bpy.data.lights.new(name,'AREA');d.energy=power;d.color=color;d.shape='DISK';d.size=size
-    o=add(name,d,start);o.location=loc;o.rotation_euler=(Vector(target)-o.location).to_track_quat('-Z','Y').to_euler();return o
+    o=add(name,d,start);o.visible_glossy=False;o.visible_transmission=False;o.location=loc;o.rotation_euler=(Vector(target)-o.location).to_track_quat('-Z','Y').to_euler();return o
 def lamp(name,loc,power,color,r,start=1):
-    d=bpy.data.lights.new(name,'POINT');d.energy=power;d.color=color;d.shadow_soft_size=r;o=add(name,d,start);o.location=loc
+    d=bpy.data.lights.new(name,'POINT');d.energy=power;d.color=color;d.shadow_soft_size=r;o=add(name,d,start);o.visible_glossy=False;o.visible_transmission=False;o.location=loc
 
 # A sloping drainage edge follows the lane. Small concrete bridges leave the channel exposed.
 box('Gang aspal', (0,-8.45,-.14),(85,15,.25),road)
@@ -240,13 +240,13 @@ for z,st in [(.82,151),(3.83,152)]:
     for k in range(3):
         box('Pintu kabinet',(.97+k*.55,2.81,z+.46),(.53,.50,.9),wood,st+1,bevel=.01)
     box('Top dapur',(1.55,2.80,z+.94),(1.8,.58,.06),soffit,st+1)
-    for i in range(2):
-        x=-1.88+.86*i;wire('Kabel fitting',[(x,1.36,z+2.58),(x,1.36,z+2.07+.12*i)],.009,black,st+2)
+    for i in range(1 if z<2 else 2):
+        x=-1.52+.86*i;wire('Kabel fitting',[(x,1.36,z+2.58),(x,1.36,z+2.07+.12*i)],.009,black,st+2)
         bpy.ops.mesh.primitive_uv_sphere_add(segments=16,ring_count=8,radius=1,location=(x,1.36,z+1.98+.12*i))
-        ob=bpy.context.object;ob.scale=(.13,.13,.105);ob.data.materials.append(warm);items.append((ob,st+2,301))
+        ob=bpy.context.object;ob.scale=(.095,.095,.078);ob.data.materials.append(warm);items.append((ob,st+2,301))
         lamp('Bohlam opal',(x,1.36,z+1.92+.12*i),28,(1,.59,.30),.12,st+2)
-    area('Lampu ruang',(-.85,2.45,z+2.45),(-1,1.70,z+.30),165,(1,.62,.34),1.15,st+2)
-    area('Lampu dapur',(1.9,2.44,z+2.30),(1.35,2.9,z+.65),98,(1,.70,.43),.72,st+2)
+    area('Lampu ruang',(-.85,2.45,z+2.45),(-1,1.70,z+.30),98,(1,.54,.27),1.15,st+2)
+    area('Lampu dapur',(1.9,2.44,z+2.30),(1.35,2.9,z+.65),75,(1,.60,.32),.72,st+2)
 for x,z in [(2.22,2.83),(-2.55,3.01)]:
     box('Kap lampu dinding',(x,-.005,z),(.14,.15,.23),iron,174,bevel=.018)
     box('Difuser bawah',(x,-.006,z-.119),(.11,.12,.012),warm,174)
@@ -290,22 +290,51 @@ def neighbor(x,w,y,h,idx):
         lamp('Pijar gang',(x+.38,y-.32,2.28),19,(1,.54,.26),.12)
 for idx,(x,w,y,h) in enumerate([(-5.13,4.38,.48,4.62),(5.05,4.28,.68,3.65),(-9.55,4.2,.65,5.45),(9.62,4.70,.15,5.10),(-14.0,4.54,-.25,3.43),(-18.54,4.2,.18,5.38),(-23.05,4.6,.03,4.11),(-28.1,5.0,.41,4.6)]):
     neighbor(x,w,y,h,idx)
+# Enclose the rear property line. Neighbors remain visible across the empty lot.
+box('Tanah permukiman',(0,14,-.24),(75,26,.29),dirt)
+box('Tembok batas belakang',(0,7.04,1.10),(7.1,.22,2.22),dirty)
+box('Koping tembok',(0,7.04,2.22),(7.18,.27,.085),concrete)
+for x in [-2.98,-1.1,1.0,2.99]:
+    box('Pilar batas',(x,7.0,1.16),(.19,.32,2.31),concrete)
+for j,(x,y,h) in enumerate([(-4.52,9.7,4.75),(.05,10.1,3.72),(4.60,9.36,4.23)]):
+    neighbor(x,4.42,y,h,j+3)
+rod('Tandon air',(-1.06,12.07,4.25),(-1.06,12.07,5.27),.44,oldpaint)
+for z in [4.36,4.55,5.02,5.19]:
+    rod('Cincin tandon',(-1.06,12.07,z),(-1.06,12.07,z+.035),.454,oldpaint)
+rod('Pipa toren',(-1.47,12.07,3.45),(-1.47,12.07,4.55),.031,porcelain)
+rod('Tiang antena',(1.48,11.1,4.24),(1.46,11.1,6.31),.016,al)
+rod('Boom antena',(1.08,11.1,6.19),(1.93,11.1,6.19),.012,al)
+for j in range(7):
+    x=1.1+j*.13;l=.26-j*.021
+    rod('Elemen antena',(x,11.1-l,6.19),(x,11.1+l,6.19),.007,al)
+# Slumped earth and coarse aggregate interrupt the flat plot surface before the pour.
+for j in range(29):
+    x=rng.uniform(-2.55,2.56);y=rng.uniform(.20,5.75)
+    radius=rng.uniform(.16,.57);h=rng.uniform(.07,.23);vs=[(x,y,.037+h)]
+    for k in range(10):
+        a=k*2*pi/10;r=radius*rng.uniform(.70,1.2)
+        vs.append((x+r*cos(a),y+r*sin(a)*.76,.045+rng.uniform(-.008,.022)))
+    mesh('Urugan kasar',vs,[(0,k+1,(k+1)%10+1) for k in range(10)],dirt,1,48)
+for j in range(4):
+    xx=-2.68+j*1.77
+    box('Galian dangkal',(xx,3.06,.041),(.18,6.25,.015),concrete,21+j,48)
+
 # Return of another row where the lane recedes behind the left-hand houses.
 for j in range(6):
     x=-9.8-j*4.45;box('Sebrang gang',(x,-6.68,1.95+(j%2)*.4),(4.22,3.0,3.90+(j%2)*.8),oldpaint if j%2 else dirty)
     pantiles(x,-8.35,2.27,3.5,4.02+(j%2)*.8,-.13,1,False)
 for x in [-19.5,-6.5,7.9,21.0]:
-    y=-1.17;rod('Tiang beton',(x,y,0),(x+.07,y,6.68),.103,concrete)
-    box('Palang kabel',(x,y,6.23),(.18,1.1,.09),iron)
+    y=-3.02;rod('Tiang beton',(x,y,0),(x+.07,y,7.51),.103,concrete)
+    box('Palang kabel',(x,y,7.01),(.18,1.1,.09),iron)
     for j in range(3):
-        rod('Isolator porselen',(x,y-.40+j*.4,6.26),(x,y-.40+j*.4,6.44),.050,porcelain)
+        rod('Isolator porselen',(x,y-.40+j*.4,7.04),(x,y-.40+j*.4,7.22),.050,porcelain)
 for i,(xa,xb) in enumerate([(-34,-19.5),(-19.5,-6.5),(-6.5,7.9),(7.9,21)]):
     for j in range(4):
-        y=-1.59+j*.30;z=6.40 if j<3 else 5.60
+        y=-3.44+j*.30;z=7.18 if j<3 else 6.42
         sag=.38+.10*j
         wire('Kabel udara',[(xa,y,z),((xa+xb)/2,y+.11,z-sag),(xb,y,z+.015)],.009 if j<3 else .015,black)
 for x in [-12,-4.0,5.4]:
-    wire('Kabel sambungan',[(x-2,-1.34,5.69),(x-.88,-.83,4.61),(x,.41,4.34)],.012,black)
+    wire('Kabel sambungan',[(x-2,-3.12,6.49),(x-.88,-.83,4.61),(x,.41,4.34)],.012,black)
 # Both exposed footings and active structure carry temporary bamboo scaffolds.
 for x in [-2.89,-1.12,.59,2.72]:
     for y in [-.65,-.34]:
@@ -321,8 +350,8 @@ def loadplant(name):
     before=set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=str(ASSETS/name/(name+'.gltf')))
     objs=[o for o in set(bpy.data.objects)-before if o.type=='MESH']
-    if name in ('fern_02','shrub_02'):
-        keep=[o for o in objs if o.name.endswith('_b')]
+    if name in ('fern_02','shrub_02','shrub_04'):
+        keep=[o for o in objs if o.name.endswith('_b')] or [sorted(objs,key=lambda a:a.name)[0]]
     else:keep=[o for o in objs if not o.name.endswith('_ground')]
     coll=bpy.data.collections.new('Scan '+name)
     corners=[o.matrix_world@Vector(v) for o in keep for v in o.bound_box]
@@ -332,7 +361,7 @@ def loadplant(name):
         for c in list(o.users_collection):c.objects.unlink(o)
         if o in keep:coll.objects.link(o)
     return coll,high.z-low.z
-plants={name:loadplant(name) for name in ['potted_plant_02','potted_plant_04','fern_02','shrub_02']}
+plants={name:loadplant(name) for name in ['potted_plant_02','potted_plant_04','fern_02','shrub_02','shrub_04','tree_small_02']}
 def plant(name,loc,h,start):
     coll,original=plants[name];o=add(name+' spesimen',None,start);o.instance_type='COLLECTION';o.instance_collection=coll;o.location=loc
     scale=h/original;o.scale=(scale,scale,scale);o.rotation_euler.z=rng.uniform(-pi,pi)
@@ -340,10 +369,12 @@ for left,right in [(-2.73,.91),(2.69,2.78)]:
     if right-left<.2:continue
     box('Bedeng',(0.5*(left+right),-.56,.87),(right-left,.51,.18),stone,192,bevel=.012)
     box('Media tanam',(0.5*(left+right),-.56,.967),(right-left-.07,.43,.03),gravel,193)
-for j,(name,x,h) in enumerate([('shrub_02',-2.35,1.06),('fern_02',-1.62,.48),('shrub_02',-.91,.58),('fern_02',-.47,.44),('fern_02',.14,.37),('potted_plant_04',2.51,.95),('potted_plant_02',.70,.71)]):
+for j,(name,x,h) in enumerate([('tree_small_02',-2.32,1.48),('fern_02',-1.62,.48),('shrub_04',-.91,.67),('fern_02',-.47,.44),('fern_02',.14,.37),('potted_plant_04',2.51,.95),('potted_plant_02',.70,.71)]):
     plant(name,(x,-.50,.986 if x<.50 else .811),h,197+j*2)
 for i,x in enumerate([-7,-6.2,-3.6,-3.2,3.52,4.26,6.65,-10.31]):
     plant(['potted_plant_02','fern_02','potted_plant_04'][i%3],(x,-.03,.23),rng.uniform(.38,.95),1)
+plant('tree_small_02',(-4.16,.02,.19),2.02,1)
+plant('shrub_04',(3.45,.05,.23),1.26,1)
 for i in range(90):
     x=rng.uniform(-15,8);y=rng.uniform(-2.75,-1.13) if i%3 else rng.uniform(-5.5,-1.15)
     length=rng.uniform(.028,.096);w=length*rng.uniform(.22,.39)
@@ -351,6 +382,59 @@ for i in range(90):
     ob=mesh('Daun gugur',vs,[(0,1,4),(1,2,4),(2,3,4),(3,0,4)],wood if i%3 else rust);ob.location=(x,y,-.009);ob.rotation_euler.z=rng.uniform(-pi,pi)
 for x in [-2.36,-.58,2.49]:
     lamp('Aksen kebun',(x,-.64,1.04),11,(1,.65,.32),.085,203)
+
+bookcols=[base('Sampul bata',(.29,.106,.065)),base('Sampul sage',(.16,.24,.19)),base('Sampul kertas',(.57,.48,.36))]
+for j in range(2):
+    z=1.75+j*.37
+    box('Rak dapur',(1.57,2.52,z),(1.41,.25,.042),wood,161)
+    for k in range(5-j):
+        xx=.99+k*.145
+        rod('Gelas keramik',(xx,2.49,z+.023),(xx,2.49,z+.14+(k%2)*.035),.046,linen,163)
+for k in range(3):
+    box('Papan kabinet atas',(1.01+k*.52,2.79,2.40),(.49,.38,.55),soffit,163,bevel=.011)
+    box('Pegangan kabinet',(1.10+k*.52,2.588,2.22),(.13,.022,.012),iron,163)
+box('Dinding ruang keluarga',(-1.54,3.12,2.07),(2.10,.105,2.50),soffit,156)
+for k in range(2):
+    xx=-2.04+.52*k;zz=2.55+.06*k
+    box('Bingkai cetak seni',(xx,3.042,zz),(.41,.046,.57),wood,157)
+    box('Passepartout',(xx,3.014,zz),(.36,.012,.51),linen,157)
+    box('Cetak abstrak',(xx+.018,3.005,zz-.01),(.20,.008,.31),bookcols[k],157)
+box('Meja rendah',(-1.46,.92,1.22),(.92,.49,.065),wood,162,bevel=.026)
+for x in [-1.79,-1.14]:
+    rod('Kaki meja',(x,.93,.84),(x,.93,1.20),.027,iron,162)
+for k in range(3):
+    ob=box('Buku meja',(-1.38,.89,1.268+.037*k),(.29,.21,.033),bookcols[k],163);ob.rotation_euler.z=.10*k
+for xx,w,z,h,y in [(-2.31,.34,1.53,1.57,.36),(-2.33,.47,4.47,1.63,.28),(1.79,.39,4.47,1.64,.29)]:
+    vs=[];fs=[];count=42
+    for j in range(4):
+        for i in range(count+1):
+            u=i/count;v=j/3
+            vs.append((xx+u*w*(1.10-.10*v),y+.046*sin(u*8*pi+.19*v),z+v*h+.013*cos(u*8*pi)*(1-v)))
+    for j in range(3):
+        for i in range(count):
+            a=j*(count+1)+i;fs.append((a,a+1,a+count+2,a+count+1))
+    mesh('Tirai linen lipit',vs,fs,linen,166)
+for x1,x2,y,z in [(-2.34,.57,.075,1.44),(-2.40,2.36,-.025,4.43)]:
+    box('Tetes ambang batu',((x1+x2)/2,y-.07,z),(x2-x1+.06,.24,.055),stone,156,bevel=.008)
+rod('Talang sisi rendah',(-3.03,-.99,6.50),(-3.03,6.72,6.50),.061,iron,148)
+wire('Pipa buangan',[(-3.03,-.57,6.49),(-3.04,-.52,6.30),(-2.83,.02,6.09),(-2.83,.02,.38),(-2.83,-.23,.20)],.044,iron,156)
+for j in range(4):
+    box('Bibir tangga',(1.88,-1.757+j*.25,.186*(j+1)-.014),(1.57,.049,.035),concrete,56+j,bevel=.006)
+poolmat=base('Film air hujan',(.021,.033,.038),.155,.12)
+poolmat.node_tree.nodes.get('Principled BSDF').inputs['Coat Weight'].default_value=.70
+for xc,yc,rx,ry in [(-1.86,-1.37,1.10,.23),(.33,-2.14,.91,.20),(-2.11,-3.7,1.20,.32),(2.78,-2.76,.69,.17),(-4.03,-1.65,.74,.20)]:
+    coords=[]
+    for k in range(53):
+        a=2*pi*k/53;v=1+.14*sin(3*a+xc)+.13*cos(5*a-yc)+.064*sin(13*a)
+        coords.append((xc+rx*v*cos(a),yc+ry*v*sin(a),-.0134))
+    mesh('Genangan sisa hujan',coords,[tuple(range(len(coords)))],poolmat)
+for j in range(4):
+    x0=-5+j*2.33;y0=-2.16-.72*(j%2)
+    wire('Retak aspal',[(x0+k*.16,y0+.085*sin(1.7*k+j)+k*.029,-.012) for k in range(9)],.0038,black)
+for j in range(3):
+    x=-2.44+j*.21
+    box('Kisi saluran',(x,-.87,-.015),(.072,.57,.038),iron)
+
 # HDRI provides real luminance distribution and wet-road / glass reflections.
 world=bpy.data.worlds.new('Langit sesudah hujan');sc.world=world;world.use_nodes=True
 nt=world.node_tree;env=nt.nodes.new('ShaderNodeTexEnvironment');env.image=bpy.data.images.load(str(ASSETS/'dusk.hdr'))
@@ -360,20 +444,20 @@ sc.render.engine='CYCLES';sc.cycles.device='CPU';sc.cycles.use_denoising=True;sc
 sc.render.resolution_x=1080;sc.render.resolution_y=1920;sc.render.fps=30
 sc.view_settings.view_transform='AgX'
 camdata=bpy.data.cameras.new('Kamera gang');camera=add('Kamera',camdata);sc.camera=camera
-camdata.sensor_fit='VERTICAL';camdata.sensor_height=32;camdata.lens=30
+camdata.sensor_fit='VERTICAL';camdata.sensor_height=32;camdata.lens=27.3
 camdata.dof.use_dof=True;camdata.dof.aperture_fstop=7.1
 def pose(frame):
     t=(frame-1)/299;ease=t*t*(3-2*t)
-    x=5.05-1.55*ease;y=-11.0+.93*ease;z=2.03+.21*ease
+    x=6.35-1.00*ease;y=-10.9+.74*ease;z=3.08-.96*ease
     camera.location=(x+.019*sin(t*8.6),y+.010*cos(t*6.4),z+.015*sin(t*10.2))
-    aim=Vector((.0+.08*ease,.55,3.30+.22*ease));delta=aim-camera.location
+    aim=Vector((.0+.08*ease,.55,2.35+1.12*min(1,t*2.05)**.78));delta=aim-camera.location
     camera.rotation_euler=delta.to_track_quat('-Z','Y').to_euler();camera.rotation_euler.rotate_axis('Z',.00165*sin(t*6.8));camdata.dof.focus_distance=delta.length
     bg.inputs['Strength'].default_value=1.03-.34*ease
     sc.view_settings.exposure=.18
     for obj,start,end in items:obj.hide_render=not start<=frame<end
 
 chunk,samples,percent,out=sys.argv[sys.argv.index('--')+1:]
-sc.cycles.samples=int(samples);sc.render.resolution_percentage=int(percent);sc.cycles.use_adaptive_sampling=True;sc.cycles.adaptive_threshold=.075
+sc.cycles.samples=int(samples);sc.render.resolution_percentage=int(percent);sc.cycles.use_adaptive_sampling=True;sc.cycles.adaptive_threshold=.055
 sc.render.image_settings.file_format='JPEG';sc.render.image_settings.quality=97;sc.render.use_persistent_data=True
 out=Path(out).resolve();out.mkdir(parents=True,exist_ok=True)
 a,*b=map(int,chunk.split('-'));end=b[0] if b else a;timings={}
