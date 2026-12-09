@@ -26,9 +26,14 @@ jobs:
           filter: blob:none
       - name: Install Blender
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends blender > /tmp/astra-install.log
-          blender -v | head -1
+          file=blender-4.2.9-linux-x64.tar.xz
+          for mirror in https://download.blender.org/release https://ftp.halifax.rwth-aachen.de/blender/release; do
+            if curl -fsSL --retry 2 "$mirror/Blender4.2/$file" -o "/tmp/$file" && echo "dfbc127a7d28f9c2175b23bf9d6701b2855f31eedfb391f9a6e60adb24572846  /tmp/$file" | sha256sum -c; then break; fi
+          done
+          echo "dfbc127a7d28f9c2175b23bf9d6701b2855f31eedfb391f9a6e60adb24572846  /tmp/$file" | sha256sum -c
+          mkdir /tmp/blender
+          tar -xJf "/tmp/$file" -C /tmp/blender --strip-components=1
+          /tmp/blender/blender -v | head -1
       - name: Resolve assets and render
         working-directory: videos/rumah-astra
         env:
@@ -38,7 +43,7 @@ jobs:
         run: |
           python3 fetch.py
           mkdir out
-          blender -b --python-exit-code 1 -P scene.py -- "$CHUNK" "$SAMPLES" "$PERCENT" out > /tmp/astra-render.log 2>&1 || { tail -60 /tmp/astra-render.log; exit 1; }
+          /tmp/blender/blender -b --python-exit-code 1 -P scene.py -- "$CHUNK" "$SAMPLES" "$PERCENT" out > /tmp/astra-render.log 2>&1 || { tail -60 /tmp/astra-render.log; exit 1; }
           cat out/timings.json
           tar -C out -cf "frames-${CHUNK}.tar" .
       - name: Return frames
