@@ -1,0 +1,56 @@
+name: rumah-video-01-full
+run-name: rumah-video-full ${{ inputs.tag }}
+on:
+  workflow_dispatch:
+    inputs:
+      tag: {required: true, type: string}
+      chunks: {required: true, type: string}
+      samples: {required: true, type: string}
+      percent: {required: true, type: string}
+permissions:
+  contents: write
+jobs:
+  render:
+    name: frame ${{ matrix.chunk }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 100
+      matrix:
+        chunk: ${{ fromJSON(inputs.chunks) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: videos/rumah-video-01-full
+          filter: blob:none
+      - name: Install Blender
+        run: |
+          file=blender-4.2.9-linux-x64.tar.xz
+          for mirror in https://download.blender.org/release https://ftp.halifax.rwth-aachen.de/blender/release; do
+            if curl -fsSL --retry 2 "$mirror/Blender4.2/$file" -o "/tmp/$file" && echo "dfbc127a7d28f9c2175b23bf9d6701b2855f31eedfb391f9a6e60adb24572846  /tmp/$file" | sha256sum -c; then break; fi
+          done
+          echo "dfbc127a7d28f9c2175b23bf9d6701b2855f31eedfb391f9a6e60adb24572846  /tmp/$file" | sha256sum -c
+          mkdir /tmp/blender
+          tar -xJf "/tmp/$file" -C /tmp/blender --strip-components=1
+          /tmp/blender/blender -v | head -1
+      - name: Resolve assets and render
+        working-directory: videos/rumah-video-01-full
+        env:
+          CHUNK: ${{ matrix.chunk }}
+          SAMPLES: ${{ inputs.samples }}
+          PERCENT: ${{ inputs.percent }}
+        run: |
+          /usr/bin/python3 -c "from PIL import Image" || sudo apt-get install -y python3-pil
+          python3 fetch.py
+          mkdir out
+          /tmp/blender/blender -b --python-exit-code 1 -P scene.py -- "$CHUNK" "$SAMPLES" "$PERCENT" out > /tmp/astra-render.log 2>&1 || { tail -60 /tmp/astra-render.log; exit 1; }
+          cat out/timings.json
+          tar -C out -cf "frames-${CHUNK}.tar" .
+      - name: Return frames
+        working-directory: videos/rumah-video-01-full
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          CHUNK: ${{ matrix.chunk }}
+        run: gh release upload "$TAG" "frames-${CHUNK}.tar" --clobber
