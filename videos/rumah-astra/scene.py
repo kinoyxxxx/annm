@@ -36,18 +36,19 @@ def scan(name,asset,tile,paint=None,mix=0,bump=.65,wet=False):
     link(color,bs.inputs['Base Color'])
     norm=n.new('ShaderNodeNormalMap');link(photo('normal',True),norm.inputs['Color']);norm.inputs['Strength'].default_value=bump
     if wet:
-        coord=n.new('ShaderNodeTexCoord');noise=n.new('ShaderNodeTexNoise');link(coord.outputs['UV'],noise.inputs[0]);noise.inputs['Scale'].default_value=1.6;noise.inputs['Detail'].default_value=4
-        ramp=n.new('ShaderNodeValToRGB');link(noise.outputs[0],ramp.inputs[0]);ramp.color_ramp.elements[0].position=.41;ramp.color_ramp.elements[0].color=(.205,.205,.205,1);ramp.color_ramp.elements[1].position=.57;ramp.color_ramp.elements[1].color=(.76,.76,.76,1)
-        link(ramp.outputs[0],bs.inputs['Roughness']);link(ramp.outputs[0],norm.inputs['Strength'])
-        tint=n.new('ShaderNodeMixRGB');tint.blend_type='MULTIPLY';tint.inputs[0].default_value=.90;link(color,tint.inputs[1]);link(ramp.outputs[0],tint.inputs[2]);link(tint.outputs[0],bs.inputs['Base Color'])
-        bs.inputs['Coat Weight'].default_value=.10;bs.inputs['Coat Roughness'].default_value=.26
+        # Scanned aggregate and fractures drive the wet road at their measured scale.
+        rough=n.new('ShaderNodeMapRange');rough.inputs['To Min'].default_value=.22;rough.inputs['To Max'].default_value=.60
+        link(photo('rough',True),rough.inputs['Value']);link(rough.outputs[0],bs.inputs['Roughness'])
+        tint=n.new('ShaderNodeMixRGB');tint.blend_type='MULTIPLY';tint.inputs[0].default_value=.92
+        link(color,tint.inputs[1]);tint.inputs[2].default_value=(.31,.33,.35,1);link(tint.outputs[0],bs.inputs['Base Color'])
+        bs.inputs['Coat Weight'].default_value=.13;bs.inputs['Coat Roughness'].default_value=.23
     elif (ASSETS/asset/'rough.jpg').exists():link(photo('rough',True),bs.inputs['Roughness'])
     link(norm.outputs[0],bs.inputs['Normal'])
     return m
 def glow(name,col,strength):
     m=base(name,col);b=m.node_tree.nodes.get('Principled BSDF');b.inputs['Emission Color'].default_value=(*col,1);b.inputs['Emission Strength'].default_value=strength;return m
 
-plaster=scan('Cat mineral gading','plastered_wall_02',2.45,(.82,.80,.72),.59,.60)
+plaster=scan('Cat mineral gading','worn_cracked_plaster',3.9,(.82,.80,.72),.72,.35)
 soffit=scan('Plafon krem','plastered_wall_04',3,(.70,.64,.54),.70,.25)
 concrete=scan('Bekas cetak beton','concrete_wall_005',2.8)
 stone=scan('Batu teras','concrete_pavement',2.3,(.27,.24,.19),.18)
@@ -55,7 +56,7 @@ dirty=scan('Kapur terkelupas','cracked_concrete_wall',3.1,(.26,.23,.17),.36)
 oldpaint=scan('Plester kelabu hijau','cracked_concrete_wall',2.6,(.18,.26,.22),.56)
 brick=scan('Pasangan bata','brick_wall_006',1.9)
 dirt=scan('Tanah galian','brown_mud_leaves_01',2.15,(.135,.077,.042),.30)
-road=scan('Aspal diguyur hujan','asphalt_04',2.3,wet=True)
+road=scan('Aspal diguyur hujan','road_damaged_clean',3.12,bump=.55,wet=True)
 wood=scan('Jati diminyaki','weathered_planks',.90,(.32,.174,.072),.60,.34)
 tile=scan('Genteng bakar','clay_roof_tiles_02',1.8,(.15,.067,.034),.6,.75)
 gravel=scan('Kerikil','gravel_floor',.9)
@@ -70,8 +71,10 @@ warm=glow('Kaca lampu opal',(1,.65,.32),3)
 glass=base('Kaca bening',(.93,.97,.96),.045)
 # Thin panes transmit light through the furnished rooms and retain Fresnel reflections.
 nt=glass.node_tree; bs=nt.nodes.get('Principled BSDF');bs.inputs['Transmission Weight'].default_value=1;bs.inputs['IOR'].default_value=1.47
-trans=nt.nodes.new('ShaderNodeBsdfTransparent');mixg=nt.nodes.new('ShaderNodeMixShader');mixg.inputs[0].default_value=.64
-nt.links.new(bs.outputs[0],mixg.inputs[1]);nt.links.new(trans.outputs[0],mixg.inputs[2]);nt.links.new(mixg.outputs[0],nt.nodes.get('Material Output').inputs[0])
+trans=nt.nodes.new('ShaderNodeBsdfTransparent');trans.inputs[0].default_value=(.94,.98,.965,1)
+spec=nt.nodes.new('ShaderNodeBsdfGlossy');spec.inputs['Roughness'].default_value=.028
+fr=nt.nodes.new('ShaderNodeFresnel');fr.inputs['IOR'].default_value=1.51
+mixg=nt.nodes.new('ShaderNodeMixShader');nt.links.new(fr.outputs[0],mixg.inputs[0]);nt.links.new(trans.outputs[0],mixg.inputs[1]);nt.links.new(spec.outputs[0],mixg.inputs[2]);nt.links.new(mixg.outputs[0],nt.nodes.get('Material Output').inputs[0])
 
 faces=[(0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)]
 def mesh(name,verts,fs,mat,start=1,end=301,offset=(0,0,0)):
@@ -180,12 +183,21 @@ def wedge(name,y,depth,bottom,start):
     xa,xb=-2.80,2.80
     vs=[(x,yy,z) for yy in [y-depth/2,y+depth/2] for x,z in [(xa,bottom),(xb,bottom),(xb,6.88+.16*xb),(xa,6.88+.16*xa)]]
     return mesh(name,vs,[(0,1,2,3),(7,6,5,4),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)],plaster,start)
-wedge('Tympanon',-.03,.27,6.10,151)
+# Close the wall heads before the roof is laid. Render finish replaces rough brick.
+for yy in [-.03,6.26]:
+    form=wedge('Tutup pasangan',yy,.26,6.10,122);form.data.materials[0]=brick
+    items[-1]=(form,122,151)
+    wedge('Tympanon',yy,.27,6.10,151)
+for xx in [-2.70,2.70]:
+    z0=3.81+2.72+.16*xx;z1=6.94+.16*xx
+    box('Kepala tembok samping',(xx,3.10,(z0+z1)/2),(.19,6.52,z1-z0),brick,122,151)
+    box('Plester kepala samping',(xx,3.10,(z0+z1)/2),(.195,6.52,z1-z0),plaster,151)
+box('Plafon ruang atas',(0,2.98,6.30),(5.37,6.18,.09),soffit,156)
 def window(x1,x2,y,z1,z2,n,st):
     h=z2-z1;w=(x2-x1)/n
     for k in range(n):
         t=st+k*2;x=x1+w*(k+.5)
-        box('Kaca jendela',(x,y,(z1+z2)/2),(w-.054,.012,h-.065),glass,t+2)
+        mesh('Kaca jendela',[(x-w/2+.027,y,z1+.032),(x+w/2-.027,y,z1+.032),(x+w/2-.027,y,z2-.032),(x-w/2+.027,y,z2-.032)],[(0,1,2,3)],glass,t+2)
         for edge in [z1,z2]:
             box('Rel horizontal',(x,y-.012,edge),(w,.088,.050),al,t,bevel=.004)
         for xx in [x-w*.5+.019,x+w*.5-.019]:
@@ -296,7 +308,7 @@ box('Tembok batas belakang',(0,7.04,1.10),(7.1,.22,2.22),dirty)
 box('Koping tembok',(0,7.04,2.22),(7.18,.27,.085),concrete)
 for x in [-2.98,-1.1,1.0,2.99]:
     box('Pilar batas',(x,7.0,1.16),(.19,.32,2.31),concrete)
-for j,(x,y,h) in enumerate([(-4.52,9.7,4.75),(.05,10.1,3.72),(4.60,9.36,4.23)]):
+for j,(x,y,h) in enumerate([(-4.52,9.7,6.35),(.05,10.1,5.12),(4.60,9.36,6.14)]):
     neighbor(x,4.42,y,h,j+3)
 rod('Tandon air',(-1.06,12.07,4.25),(-1.06,12.07,5.27),.44,oldpaint)
 for z in [4.36,4.55,5.02,5.19]:
@@ -334,7 +346,7 @@ for i,(xa,xb) in enumerate([(-34,-19.5),(-19.5,-6.5),(-6.5,7.9),(7.9,21)]):
         sag=.38+.10*j
         wire('Kabel udara',[(xa,y,z),((xa+xb)/2,y+.11,z-sag),(xb,y,z+.015)],.009 if j<3 else .015,black)
 for x in [-12,-4.0,5.4]:
-    wire('Kabel sambungan',[(x-2,-3.12,6.49),(x-.88,-.83,4.61),(x,.41,4.34)],.012,black)
+    wire('Kabel sambungan',[(x-2,-2.54,5.79),(x-.88,-.83,4.21),(x,.41,3.79)],.012,black)
 # Both exposed footings and active structure carry temporary bamboo scaffolds.
 for x in [-2.89,-1.12,.59,2.72]:
     for y in [-.65,-.34]:
@@ -420,13 +432,13 @@ rod('Talang sisi rendah',(-3.03,-.99,6.50),(-3.03,6.72,6.50),.061,iron,148)
 wire('Pipa buangan',[(-3.03,-.57,6.49),(-3.04,-.52,6.30),(-2.83,.02,6.09),(-2.83,.02,.38),(-2.83,-.23,.20)],.044,iron,156)
 for j in range(4):
     box('Bibir tangga',(1.88,-1.757+j*.25,.186*(j+1)-.014),(1.57,.049,.035),concrete,56+j,bevel=.006)
-poolmat=base('Film air hujan',(.021,.033,.038),.155,.12)
+poolmat=base('Film air hujan',(.041,.045,.039),.11,.12)
 poolmat.node_tree.nodes.get('Principled BSDF').inputs['Coat Weight'].default_value=.70
 for xc,yc,rx,ry in [(-1.86,-1.37,1.10,.23),(.33,-2.14,.91,.20),(-2.11,-3.7,1.20,.32),(2.78,-2.76,.69,.17),(-4.03,-1.65,.74,.20)]:
     coords=[]
     for k in range(53):
         a=2*pi*k/53;v=1+.14*sin(3*a+xc)+.13*cos(5*a-yc)+.064*sin(13*a)
-        coords.append((xc+rx*v*cos(a),yc+ry*v*sin(a),-.0134))
+        coords.append((xc+rx*v*cos(a),yc+ry*v*sin(a),-.011))
     mesh('Genangan sisa hujan',coords,[tuple(range(len(coords)))],poolmat)
 for j in range(4):
     x0=-5+j*2.33;y0=-2.16-.72*(j%2)
@@ -448,12 +460,12 @@ camdata.sensor_fit='VERTICAL';camdata.sensor_height=32;camdata.lens=27.3
 camdata.dof.use_dof=True;camdata.dof.aperture_fstop=7.1
 def pose(frame):
     t=(frame-1)/299;ease=t*t*(3-2*t)
-    x=6.35-1.00*ease;y=-10.9+.74*ease;z=3.08-.96*ease
+    x=7.62-.48*ease;y=-10.04+1.43*ease;z=3.38-1.62*ease
     camera.location=(x+.019*sin(t*8.6),y+.010*cos(t*6.4),z+.015*sin(t*10.2))
-    aim=Vector((.0+.08*ease,.55,2.35+1.12*min(1,t*2.05)**.78));delta=aim-camera.location
+    aim=Vector((.0+.08*ease,.55,1.68+1.72*min(1,t*1.95)**.84));delta=aim-camera.location
     camera.rotation_euler=delta.to_track_quat('-Z','Y').to_euler();camera.rotation_euler.rotate_axis('Z',.00165*sin(t*6.8));camdata.dof.focus_distance=delta.length
-    bg.inputs['Strength'].default_value=1.03-.34*ease
-    sc.view_settings.exposure=.18
+    bg.inputs['Strength'].default_value=.93-.61*ease
+    sc.view_settings.exposure=.04
     for obj,start,end in items:obj.hide_render=not start<=frame<end
 
 chunk,samples,percent,out=sys.argv[sys.argv.index('--')+1:]
