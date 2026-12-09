@@ -290,5 +290,29 @@
  "shrub_04/shrub_04.bin": {
   "md5": "987a672e598f9dc04b6d23cb8f36d697",
   "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/shrub_04/shrub_04.bin"
+ },
+ "road_damaged_clean/color.jpg": {
+  "md5": "31f5131c8001abc89d8e22582ce20f76",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/road_damaged_clean/road_damaged_clean_diff_1k.jpg"
+ },
+ "road_damaged_clean/normal.jpg": {
+  "md5": "2ca48cf0a9f8cb84b8f5704b441f549f",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/road_damaged_clean/road_damaged_clean_nor_gl_1k.jpg"
+ },
+ "road_damaged_clean/rough.jpg": {
+  "md5": "d109e1e7aa0119412dae597fec8d4230",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/road_damaged_clean/road_damaged_clean_rough_1k.jpg"
+ },
+ "worn_cracked_plaster/color.jpg": {
+  "md5": "a6e8eb24757a7a86ee9ca00bba2f4502",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_cracked_plaster/worn_cracked_plaster_diff_1k.jpg"
+ },
+ "worn_cracked_plaster/normal.jpg": {
+  "md5": "3e569aba490661a7f7fc12e7d1412e01",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_cracked_plaster/worn_cracked_plaster_nor_gl_1k.jpg"
+ },
+ "worn_cracked_plaster/rough.jpg": {
+  "md5": "6ca8fbd687683ddfa47d8f402fb6c56e",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_cracked_plaster/worn_cracked_plaster_rough_1k.jpg"
  }
 }
