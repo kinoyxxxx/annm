@@ -1,0 +1,383 @@
+"""Vertical architectural construction time-lapse. Units are metres."""
+from pathlib import Path
+import bpy, sys, random, math, time, json
+from mathutils import Vector
+from math import sin, cos, pi
+ROOT=Path(__file__).resolve().parent
+ASSETS=ROOT/'assets'
+rng=random.Random(2081)
+bpy.ops.wm.read_factory_settings(use_empty=True)
+sc=bpy.context.scene
+items=[]
+def add(name,data,start=1,end=301):
+    obj=bpy.data.objects.new(name,data)
+    sc.collection.objects.link(obj)
+    if start!=1 or end!=301:items.append((obj,start,end))
+    return obj
+
+def base(name,col,rough=.56,metal=0):
+    m=bpy.data.materials.new(name);m.use_nodes=True
+    bs=m.node_tree.nodes.get('Principled BSDF')
+    for key,v in [('Base Color',(*col,1)),('Roughness',rough),('Metallic',metal)]:bs.inputs[key].default_value=v
+    return m
+
+def scan(name,asset,tile,paint=None,mix=0,bump=.65,wet=False):
+    m=base(name,(.3,.3,.3));tree=m.node_tree;n=tree.nodes;link=tree.links.new
+    bs=n.get('Principled BSDF')
+    def photo(label,noncolor):
+        path=str(ASSETS/asset/(label+'.jpg'));t=n.new('ShaderNodeTexImage')
+        t.image=bpy.data.images.load(path,check_existing=True)
+        if noncolor:t.image.colorspace_settings.name='Non-Color'
+        return t.outputs['Color']
+    m['tile']=tile
+    color=photo('color',False)
+    if paint:
+        blend=n.new('ShaderNodeMixRGB');blend.inputs[0].default_value=mix;link(color,blend.inputs[1]);blend.inputs[2].default_value=(*paint,1);color=blend.outputs[0]
+    link(color,bs.inputs['Base Color'])
+    norm=n.new('ShaderNodeNormalMap');link(photo('normal',True),norm.inputs['Color']);norm.inputs['Strength'].default_value=bump
+    if wet:
+        coord=n.new('ShaderNodeTexCoord');noise=n.new('ShaderNodeTexNoise');link(coord.outputs['UV'],noise.inputs[0]);noise.inputs['Scale'].default_value=1.6;noise.inputs['Detail'].default_value=4
+        ramp=n.new('ShaderNodeValToRGB');link(noise.outputs[0],ramp.inputs[0]);ramp.color_ramp.elements[0].position=.41;ramp.color_ramp.elements[0].color=(.028,.028,.028,1);ramp.color_ramp.elements[1].position=.57;ramp.color_ramp.elements[1].color=(.57,.57,.57,1)
+        link(ramp.outputs[0],bs.inputs['Roughness']);link(ramp.outputs[0],norm.inputs['Strength'])
+        tint=n.new('ShaderNodeMixRGB');tint.blend_type='MULTIPLY';tint.inputs[0].default_value=.90;link(color,tint.inputs[1]);link(ramp.outputs[0],tint.inputs[2]);link(tint.outputs[0],bs.inputs['Base Color'])
+        bs.inputs['Coat Weight'].default_value=.42;bs.inputs['Coat Roughness'].default_value=.12
+    elif (ASSETS/asset/'rough.jpg').exists():link(photo('rough',True),bs.inputs['Roughness'])
+    link(norm.outputs[0],bs.inputs['Normal'])
+    return m
+def glow(name,col,strength):
+    m=base(name,col);b=m.node_tree.nodes.get('Principled BSDF');b.inputs['Emission Color'].default_value=(*col,1);b.inputs['Emission Strength'].default_value=strength;return m
+
+plaster=scan('Cat mineral gading','plastered_wall_02',2.45,(.84,.78,.68),.78,.35)
+soffit=scan('Plafon krem','plastered_wall_04',3,(.70,.64,.54),.70,.25)
+concrete=scan('Bekas cetak beton','concrete_wall_005',2.8)
+stone=scan('Batu teras','concrete_pavement',2.3,(.27,.24,.19),.18)
+dirty=scan('Kapur terkelupas','cracked_concrete_wall',3.1,(.26,.23,.17),.36)
+oldpaint=scan('Plester kelabu hijau','cracked_concrete_wall',2.6,(.18,.26,.22),.56)
+brick=scan('Pasangan bata','brick_wall_006',1.9)
+dirt=scan('Tanah galian','brown_mud_leaves_01',2.15,(.135,.077,.042),.30)
+road=scan('Aspal diguyur hujan','asphalt_04',2.3,wet=True)
+wood=scan('Jati diminyaki','weathered_planks',.90,(.26,.135,.060),.44,.26)
+tile=scan('Genteng bakar','clay_roof_tiles_02',1.8,(.15,.067,.034),.6,.75)
+gravel=scan('Kerikil','gravel_floor',.9)
+iron=base('Besi hitam berpatina',(.072,.080,.074),.46,.53)
+al=base('Aluminium champagne',(.34,.32,.28),.30,.72)
+black=base('Gasket dan kabel',(.019,.016,.012),.62)
+rust=base('Baja tulangan',(.145,.075,.040),.69,.40)
+porcelain=base('Isolator',(.49,.46,.37),.28)
+cushion=base('Linen zaitun',(.24,.24,.15),.89)
+linen=base('Linen katun',(.66,.55,.39),.94)
+warm=glow('Kaca lampu opal',(1,.65,.32),3)
+glass=base('Kaca bening',(.93,.97,.96),.045)
+# Thin panes transmit light through the furnished rooms and retain Fresnel reflections.
+nt=glass.node_tree; bs=nt.nodes.get('Principled BSDF');bs.inputs['Transmission Weight'].default_value=1;bs.inputs['IOR'].default_value=1.47
+trans=nt.nodes.new('ShaderNodeBsdfTransparent');mixg=nt.nodes.new('ShaderNodeMixShader');mixg.inputs[0].default_value=.64
+nt.links.new(bs.outputs[0],mixg.inputs[1]);nt.links.new(trans.outputs[0],mixg.inputs[2]);nt.links.new(mixg.outputs[0],nt.nodes.get('Material Output').inputs[0])
+
+faces=[(0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)]
+def mesh(name,verts,fs,mat,start=1,end=301,offset=(0,0,0)):
+    data=bpy.data.meshes.new(name);data.from_pydata(verts,[],fs);data.update();data.materials.append(mat)
+    uv=data.uv_layers.new();scale=mat.get('tile',1)
+    for p in data.polygons:
+        axis=max(range(3),key=lambda i:abs(p.normal[i]))
+        a,b=((1,2),(0,2),(0,1))[axis]
+        for idx in p.loop_indices:
+            v=verts[data.loops[idx].vertex_index];uv.data[idx].uv=((v[a]+offset[a])/scale,(v[b]+offset[b])/scale)
+    return add(name,data,start,end)
+
+def box(name,loc,size,mat,start=1,end=301,bevel=0):
+    x,y,z=[s/2 for s in size];verts=[(-x,-y,-z),(x,-y,-z),(x,y,-z),(-x,y,-z),(-x,-y,z),(x,-y,z),(x,y,z),(-x,y,z)]
+    o=mesh(name,verts,faces,mat,start,end,loc);o.location=loc
+    if bevel:
+        mod=o.modifiers.new('Arista','BEVEL');mod.width=bevel;mod.segments=2
+        mod=o.modifiers.new('Normales','WEIGHTED_NORMAL')
+    return o
+
+def rod(name,a,b,r,mat,start=1,end=301):
+    delta=Vector(b)-Vector(a);d=delta.length
+    vs=[(r*cos(i*pi/5),r*sin(i*pi/5),z) for z in (-d/2,d/2) for i in range(10)]
+    fs=[tuple(reversed(range(10))),tuple(range(10,20))]+[(i,(i+1)%10,(i+1)%10+10,i+10) for i in range(10)]
+    o=mesh(name,vs,fs,mat,start,end);o.location=(Vector(a)+Vector(b))/2;o.rotation_euler=delta.to_track_quat('Z','Y').to_euler()
+    return o
+
+def wire(name,pts,r,mat,start=1,end=301):
+    c=bpy.data.curves.new(name,'CURVE');c.dimensions='3D';c.resolution_u=8;c.bevel_depth=r;c.bevel_resolution=1;c.materials.append(mat)
+    s=c.splines.new('BEZIER');s.bezier_points.add(len(pts)-1)
+    for p,loc in zip(s.bezier_points,pts):p.co=loc;p.handle_left_type='AUTO';p.handle_right_type='AUTO'
+    return add(name,c,start,end)
+
+def area(name,loc,target,power,color,size,start=1):
+    d=bpy.data.lights.new(name,'AREA');d.energy=power;d.color=color;d.shape='DISK';d.size=size
+    o=add(name,d,start);o.location=loc;o.rotation_euler=(Vector(target)-o.location).to_track_quat('-Z','Y').to_euler();return o
+def lamp(name,loc,power,color,r,start=1):
+    d=bpy.data.lights.new(name,'POINT');d.energy=power;d.color=color;d.shadow_soft_size=r;o=add(name,d,start);o.location=loc
+
+# A sloping drainage edge follows the lane. Small concrete bridges leave the channel exposed.
+box('Gang aspal', (0,-8.45,-.14),(85,15,.25),road)
+box('Dasar selokan',(0,-.70,-.24),(80,.65,.22),concrete)
+water=base('Air selokan',(.035,.047,.038),.075,.26)
+box('Aliran air',(0,-.75,-.112),(80,.52,.016),water)
+box('Bibir jalan',(0,-1.02,-.025),(80,.14,.14),concrete)
+box('Lahan kavling',(0,3.4,-.10),(6.4,7.85,.28),dirt)
+for x in [-2.65,-.85,1.05,2.77]:
+    rod('Patok ukur',(x,-.42,.02),(x+.012,-.42,.45),.023,wood,1,34)
+wire('Benang ukur',[(-2.65,-.42,.33),(0,-.42,.31),(2.77,-.42,.34)],.004,linen,1,34)
+for i in range(3):
+    for j in range(8-i*2):
+        box('Stok batako',(-2.62+j*.33,-.32+(j%2)*.16,.10+i*.19),(.31,.15,.175),concrete,1,112,.005)
+for i in range(6):
+    rod('Besi siap cor',(2.42+i*.038,.03,.10),(2.48+i*.038,3.8,.105),.014,rust,1,102)
+# Main house, facade on y=0. A privacy wall encloses either side of the narrow lot.
+for i,x in enumerate([-2.59,0,2.59]):
+    for j,y in enumerate([.20,3.1,6.14]):
+        t=23+i*2+j*2
+        box('Poer setempat',(x,y,.18),(.77,.75,.45),concrete,t)
+        box('Kolom dasar',(x,y,.49),(.29,.29,.83),concrete,t+8)
+        for dx in [-.07,.07]:
+            rod('Tulangan kolom',(x+dx,y-.07,.33),(x+dx,y-.07,4.01),.013,rust,t+5,93)
+for x in (-2.62,2.62):
+    box('Sloof memanjang',(x,3.23,.53),(.23,6.4,.39),concrete,39)
+for j in range(4):
+    box('Sloof melintang',(0,.14+j*2.04,.53),(5.45,.23,.39),concrete,40+j)
+box('Pondasi teras',(0,2.73,.36),(5.64,7.18,.68),concrete,48)
+box('Teras dan lantai',(0,2.73,.735),(5.72,7.23,.15),stone,51,bevel=.012)
+for i in range(4):
+    box('Anak tangga',(1.88,-1.625+i*.25,.093*(i+1)),(1.55,.27,.186*(i+1)),stone,50+i*2,bevel=.012)
+for i,x in enumerate([-2.60,.03,2.60]):
+    for j,y in enumerate([.18,3.2,6.13]):
+        for floor,z in enumerate([.80,3.77]):
+            h=2.84 if floor==0 else (2.72+.16*x)
+            t=54+floor*24+i*2+j
+            box('Kolom beton',(x,y,z+h/2),(.23,.26,h),concrete,t)
+for z,st in [(3.57,71),(6.39,98)]:
+    for x in [-2.59,2.59]:
+        h=z if st==71 else z+x*.16
+        box('Balok sisi',(x,3.15,h),(.26,6.2,.30),concrete,st)
+box('Pelat lantai atas',(0,3.03,3.71),(5.58,6.75,.21),concrete,76)
+def wall(name,x,y,z,w,d,h,t,mat=plaster):
+    # Actual courses of blockwork appear before the final plaster pass.
+    courses=max(1,round(h/.43));finish=150+int(abs(x)*1.8)
+    for i in range(courses):
+        zh=h/courses;box('Bata '+name,(x,y,z+zh*(i+.5)),(w,d,zh-.006),brick,min(t+i,finish-1),finish)
+    return box(name,(x,y,z+h/2),(w+.014,d+.014,h),mat,finish,bevel=.008)
+for k,z in enumerate([.80,3.81]):
+    t=88+16*k
+    for x in [-2.7,2.7]:
+        h=2.8 if k==0 else 2.72+.16*x
+        wall('Dinding privasi',x,3.12,z,.18,6.5,h,t)
+    wall('Belakang',0,6.27,z,5.4,.2,2.80,t)
+# Upper sill and deep white box frame, lower west living window and recessed entrance.
+wall('Ambang atas',0,-.03,3.80,5.56,.27,.66,107)
+wall('Pipi barat',-2.56,.00,4.46,.39,.30,1.72,110)
+wall('Pipi timur',2.54,.00,4.46,.45,.30,2.48,110)
+wall('Dada lantai dasar',-1.08,.09,.80,3.27,.23,.68,92)
+wall('Pipi bawah',-2.53,.09,1.48,.41,.23,2.08,93)
+wall('Kolom pintu',.72,.12,.80,.33,.24,2.77,98)
+wall('Dinding kanan pintu',2.33,.29,.80,.83,.29,2.8,100)
+wall('Lintel bawah',-1.03,.09,3.16,3.43,.24,.40,100)
+wall('Lintel pintu',1.39,.29,3.07,1.03,.29,.49,101)
+# Wedge under a single-pitch roof, panels have level heads as in a real storefront.
+def wedge(name,y,depth,bottom,start):
+    xa,xb=-2.80,2.80
+    vs=[(x,yy,z) for yy in [y-depth/2,y+depth/2] for x,z in [(xa,bottom),(xb,bottom),(xb,6.88+.16*xb),(xa,6.88+.16*xa)]]
+    return mesh(name,vs,[(0,1,2,3),(7,6,5,4),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)],plaster,start)
+wedge('Tympanon',-.03,.27,6.10,151)
+def window(x1,x2,y,z1,z2,n,st):
+    h=z2-z1;w=(x2-x1)/n
+    for k in range(n):
+        t=st+k*2;x=x1+w*(k+.5)
+        box('Kaca jendela',(x,y,(z1+z2)/2),(w-.054,.012,h-.065),glass,t+2)
+        for edge in [z1,z2]:
+            box('Rel horizontal',(x,y-.012,edge),(w,.088,.050),al,t,bevel=.004)
+        for xx in [x-w*.5+.019,x+w*.5-.019]:
+            box('Kusen aluminium',(xx,y-.009,(z1+z2)/2),(.038,.08,h),al,t,bevel=.003)
+        if k%2==0:
+            box('Handle kait',(x+w*.37,y-.065,z1+h*.46),(.019,.027,.105),iron,t+2)
+window(-2.35,.57,.095,1.46,3.16,3,159)
+window(-2.38,2.33,-.025,4.45,6.12,5,158)
+window(.89,1.94,.33,.81,3.09,1,165)
+box('Tarikan pintu',(1.76,.245,1.86),(.031,.043,.36),iron,169,bevel=.01)
+box('Bibir teritis lantai',(0,-.13,3.66),(5.67,.78,.25),plaster,151,bevel=.012)
+# Slatted bay returns on the east side, with slim battens behind them.
+def lattice(x1,x2,y,z1,z2,ret,st):
+    for i in range(round((x2-x1)/.105)+1):
+        box('Bilahan jati vertikal',(x1+i*.105,y,(z1+z2)/2),(.044,.082,z2-z1),wood,st+i//2,bevel=.004)
+    for i in range(1,int(ret/.105)+1):
+        box('Bilahan balik',(x2,y+i*.105,(z1+z2)/2),(.066,.043,z2-z1),wood,st+6+i//2,bevel=.003)
+    for z in [z1+.022,(z1+z2)/2,z2-.022]:
+        box('Rangka kisi',(0.5*(x1+x2),y+.045,z),(x2-x1+.078,.048,.046),wood,st)
+        box('Rangka balik',(x2,y+ret/2,z),(.046,ret,.046),wood,st)
+lattice(.58,2.42,-.52,3.87,6.27,.54,176)
+lattice(-.30,.56,-.29,1.48,3.17,.38,182)
+# Tile roof with a real lapped pantile profile. Each installed strip is a single mesh.
+def pantiles(cx,yfront,half,depth,elev,slope,st,main):
+    # Corrugations follow drainage down the mono pitch across X.
+    ang=-math.atan(slope);run=2*half;front_z=elev
+    deck=box('Papan lis dan soffit',(cx,yfront+depth/2,elev),(run*(1+slope*slope)**.5,depth,.145),soffit if main else wood,st,bevel=.009);deck.rotation_euler.y=ang
+    for j in range(math.ceil(depth/.235)):
+        yc=yfront+j*.235
+        vs=[];fs=[];nr=math.ceil(run/.37);nc=8
+        for i in range(nr):
+            xa=-half+i*run/nr;xb=xa+run/nr+.027
+            idx=len(vs)
+            for x in (xa,xa+.033,xb):
+                for k in range(nc+1):
+                    yy=.235*k/nc; profile=.052*(.5+.5*cos(2*pi*k/nc))**1.25
+                    lip=.016*(xb-x)/(xb-xa)
+                    vs.append((cx+x,yc+yy,elev+slope*x+.083+profile+lip))
+            for row in range(2):
+                for k in range(nc):
+                    a=idx+row*(nc+1)+k;fs.append((a,a+nc+1,a+nc+2,a+1))
+        mesh('Baris genteng',vs,fs,tile,st+(j//3 if main else 0))
+pantiles(0,-.99,3.02,7.78,6.99,.16,127,True)
+# Interior volumes, fabric, lighting fixtures and modest domestic objects.
+for z,st in [(.82,151),(3.83,152)]:
+    box('Finis lantai',(0,3.12,z),(5.27,6.22,.045),wood,st)
+    box('Dinding dalam',(.60,4.4,z+1.31),(.16,3.25,2.62),soffit,st)
+    box('Bangku sofa',(-1.45,1.96,z+.32),(1.74,.73,.41),cushion,st+2,bevel=.09)
+    box('Sandaran',(-1.46,2.24,z+.59),(1.75,.24,.68),cushion,st+2,bevel=.09)
+    for k in range(2):
+        box('Bantal',(-1.86+.83*k,1.92,z+.53),(.79,.51,.12),linen,st+2,bevel=.05)
+    for k in range(3):
+        box('Pintu kabinet',(.97+k*.55,2.81,z+.46),(.53,.50,.9),wood,st+1,bevel=.01)
+    box('Top dapur',(1.55,2.80,z+.94),(1.8,.58,.06),soffit,st+1)
+    for i in range(2):
+        x=-1.88+.86*i;wire('Kabel fitting',[(x,1.36,z+2.58),(x,1.36,z+2.07+.12*i)],.009,black,st+2)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=16,ring_count=8,radius=1,location=(x,1.36,z+1.98+.12*i))
+        ob=bpy.context.object;ob.scale=(.13,.13,.105);ob.data.materials.append(warm);items.append((ob,st+2,301))
+        lamp('Bohlam opal',(x,1.36,z+1.92+.12*i),28,(1,.59,.30),.12,st+2)
+    area('Lampu ruang',(-.85,2.45,z+2.45),(-1,1.70,z+.30),165,(1,.62,.34),1.15,st+2)
+    area('Lampu dapur',(1.9,2.44,z+2.30),(1.35,2.9,z+.65),98,(1,.70,.43),.72,st+2)
+for x,z in [(2.22,2.83),(-2.55,3.01)]:
+    box('Kap lampu dinding',(x,-.005,z),(.14,.15,.23),iron,174,bevel=.018)
+    box('Difuser bawah',(x,-.006,z-.119),(.11,.12,.012),warm,174)
+    area('Wall wash',(x,-.13,z-.12),(x,.08,z-.95),36,(1,.61,.29),.15,174)
+# Neighboring plots follow irregular setbacks with individual doors, vents, rain pipes and fences.
+def neighbor(x,w,y,h,idx):
+    m=dirty if idx%2 else oldpaint
+    box('Rumah kampung',(x,y+2.55,h/2),(w,5.1,h),m)
+    box('Plint lembap',(x,y-.025,.24),(w+.025,.07,.48),concrete)
+    box('Batu tepi',(x,y-.30,.115),(w+.04,.63,.23),stone,bevel=.016)
+    for k in range(2 if h>4.6 else 1):
+        z=.24+k*2.55
+        for j in range(2):
+            xx=x-w*.24+j*w*.48
+            ww=min(1.27,w*.33); hh=1.60 if j==0 else 1.14;zc=z+(1.10 if j==0 else 1.40)
+            box('Bingkai kusam',(xx,y-.043,zc),(ww+.13,.14,hh+.12),wood,bevel=.012)
+            box('Kedalaman bukaan',(xx,y-.119,zc),(ww,.035,hh),black)
+            for q in range(2):
+                xpos=xx-ww*.25+q*ww*.50
+                if j==0 or idx%3:
+                    for s in range(10):
+                        ob=box('Jalusi kayu',(xpos,y-.163,zc-hh*.46+s*hh*.097),(ww*.42,.072,hh*.075),wood);ob.rotation_euler.x=-.23
+                else:
+                    box('Pantulan tetangga',(xpos,y-.14,zc),(ww*.44,.015,hh*.91),al)
+            box('Ambang menetes',(xx,y-.13,zc-hh*.50-.068),(ww+.25,.24,.079),concrete)
+        for j in range(7):
+            box('Lubang angin',(x-w*.28+j*.117,y-.052,z+2.22),(.078,.017,.116),black)
+    pantiles(x,y-.39,w/2+.17,5.83,h+.13,.10*(-1 if idx%2 else 1),1,False)
+    if h>4.6:
+        aw=box('Kanopi seng',(x,y-.34,2.65),(w-.13,1.02,.085),iron);aw.rotation_euler.x=.15
+    rod('Pipa air hujan',(x+w*.45,y-.14,.20),(x+w*.45,y-.14,h-.16),.046,concrete)
+    for j in range(2):
+        box('Kotak meter',(x+w*.39,y-.122,1.39+j*.27),(.21,.11,.24),iron,bevel=.016)
+    box('Bekas ambang',(x,y-.53,.26),(w*.48,.17,.13),concrete)
+    for j in range(int(w/.19)//2):
+        xx=x-w*.49+j*.19
+        rod('Jeruji',(xx,y-.54,.30),(xx,y-.54,1.04+.055*(j%2)),.014,iron)
+    box('Rel pagar',(x-w*.26,y-.54,.91),(w*.46,.037,.033),iron)
+    if idx%3:
+        box('Lampu teras lama',(x+.38,y-.11,2.30),(.11,.11,.17),warm)
+        lamp('Pijar gang',(x+.38,y-.32,2.28),19,(1,.54,.26),.12)
+for idx,(x,w,y,h) in enumerate([(-5.13,4.38,.48,4.62),(5.05,4.28,.68,3.65),(-9.55,4.2,.65,5.45),(9.62,4.70,.15,5.10),(-14.0,4.54,-.25,3.43),(-18.54,4.2,.18,5.38),(-23.05,4.6,.03,4.11),(-28.1,5.0,.41,4.6)]):
+    neighbor(x,w,y,h,idx)
+# Return of another row where the lane recedes behind the left-hand houses.
+for j in range(6):
+    x=-9.8-j*4.45;box('Sebrang gang',(x,-6.68,1.95+(j%2)*.4),(4.22,3.0,3.90+(j%2)*.8),oldpaint if j%2 else dirty)
+    pantiles(x,-8.35,2.27,3.5,4.02+(j%2)*.8,-.13,1,False)
+for x in [-19.5,-6.5,7.9,21.0]:
+    y=-1.17;rod('Tiang beton',(x,y,0),(x+.07,y,6.68),.103,concrete)
+    box('Palang kabel',(x,y,6.23),(.18,1.1,.09),iron)
+    for j in range(3):
+        rod('Isolator porselen',(x,y-.40+j*.4,6.26),(x,y-.40+j*.4,6.44),.050,porcelain)
+for i,(xa,xb) in enumerate([(-34,-19.5),(-19.5,-6.5),(-6.5,7.9),(7.9,21)]):
+    for j in range(4):
+        y=-1.59+j*.30;z=6.40 if j<3 else 5.60
+        sag=.38+.10*j
+        wire('Kabel udara',[(xa,y,z),((xa+xb)/2,y+.11,z-sag),(xb,y,z+.015)],.009 if j<3 else .015,black)
+for x in [-12,-4.0,5.4]:
+    wire('Kabel sambungan',[(x-2,-1.34,5.69),(x-.88,-.83,4.61),(x,.41,4.34)],.012,black)
+# Both exposed footings and active structure carry temporary bamboo scaffolds.
+for x in [-2.89,-1.12,.59,2.72]:
+    for y in [-.65,-.34]:
+        rod('Perancah bambu',(x,y,.12),(x+.028,y,5.47),.031,wood,76,157)
+    for z in [1.63,3.08,4.49]:
+        rod('Gelagar perancah',(x,-.70,z),(x,-.19,z),.031,wood,77,157)
+for z in [1.65,3.10,4.51]:
+    box('Papan perancah',(-.06,-.49,z),(5.86,.30,.052),wood,78,157)
+for j in range(3):
+    rod('Pengaku bambu',(-2.89+j*1.83,-.67,.34),(-1.12+j*1.83,-.67,3.10),.023,wood,79,157)
+
+def loadplant(name):
+    before=set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(ASSETS/name/(name+'.gltf')))
+    objs=[o for o in set(bpy.data.objects)-before if o.type=='MESH']
+    if name in ('fern_02','shrub_02'):
+        keep=[o for o in objs if o.name.endswith('_b')]
+    else:keep=[o for o in objs if not o.name.endswith('_ground')]
+    coll=bpy.data.collections.new('Scan '+name)
+    corners=[o.matrix_world@Vector(v) for o in keep for v in o.bound_box]
+    low=Vector(tuple(min(p[i] for p in corners) for i in range(3)));high=Vector(tuple(max(p[i] for p in corners) for i in range(3)))
+    coll.instance_offset=((high.x+low.x)/2,(high.y+low.y)/2,low.z)
+    for o in objs:
+        for c in list(o.users_collection):c.objects.unlink(o)
+        if o in keep:coll.objects.link(o)
+    return coll,high.z-low.z
+plants={name:loadplant(name) for name in ['potted_plant_02','potted_plant_04','fern_02','shrub_02']}
+def plant(name,loc,h,start):
+    coll,original=plants[name];o=add(name+' spesimen',None,start);o.instance_type='COLLECTION';o.instance_collection=coll;o.location=loc
+    scale=h/original;o.scale=(scale,scale,scale);o.rotation_euler.z=rng.uniform(-pi,pi)
+for left,right in [(-2.73,.91),(2.69,2.78)]:
+    if right-left<.2:continue
+    box('Bedeng',(0.5*(left+right),-.56,.87),(right-left,.51,.18),stone,192,bevel=.012)
+    box('Media tanam',(0.5*(left+right),-.56,.967),(right-left-.07,.43,.03),gravel,193)
+for j,(name,x,h) in enumerate([('shrub_02',-2.35,1.06),('fern_02',-1.62,.48),('shrub_02',-.91,.58),('fern_02',-.47,.44),('fern_02',.14,.37),('potted_plant_04',2.51,.95),('potted_plant_02',.70,.71)]):
+    plant(name,(x,-.50,.986 if x<.50 else .811),h,197+j*2)
+for i,x in enumerate([-7,-6.2,-3.6,-3.2,3.52,4.26,6.65,-10.31]):
+    plant(['potted_plant_02','fern_02','potted_plant_04'][i%3],(x,-.03,.23),rng.uniform(.38,.95),1)
+for i in range(90):
+    x=rng.uniform(-15,8);y=rng.uniform(-2.75,-1.13) if i%3 else rng.uniform(-5.5,-1.15)
+    length=rng.uniform(.028,.096);w=length*rng.uniform(.22,.39)
+    vs=[(-length*.5,0,.001),(0,-w,.003),(length*.5,0,.01),(0,w,.005),(0,0,.014)]
+    ob=mesh('Daun gugur',vs,[(0,1,4),(1,2,4),(2,3,4),(3,0,4)],wood if i%3 else rust);ob.location=(x,y,-.009);ob.rotation_euler.z=rng.uniform(-pi,pi)
+for x in [-2.36,-.58,2.49]:
+    lamp('Aksen kebun',(x,-.64,1.04),11,(1,.65,.32),.085,203)
+# HDRI provides real luminance distribution and wet-road / glass reflections.
+world=bpy.data.worlds.new('Langit sesudah hujan');sc.world=world;world.use_nodes=True
+nt=world.node_tree;env=nt.nodes.new('ShaderNodeTexEnvironment');env.image=bpy.data.images.load(str(ASSETS/'dusk.hdr'))
+tex=nt.nodes.new('ShaderNodeTexCoord');mapping=nt.nodes.new('ShaderNodeMapping');mapping.inputs['Rotation'].default_value[2]=2.05;nt.links.new(tex.outputs['Generated'],mapping.inputs[0]);nt.links.new(mapping.outputs[0],env.inputs[0])
+bg=nt.nodes.get('Background');nt.links.new(env.outputs[0],bg.inputs[0])
+sc.render.engine='CYCLES';sc.cycles.device='CPU';sc.cycles.use_denoising=True;sc.cycles.max_bounces=5;sc.cycles.diffuse_bounces=3;sc.cycles.glossy_bounces=3;sc.cycles.transparent_max_bounces=6;sc.cycles.sample_clamp_indirect=4
+sc.render.resolution_x=1080;sc.render.resolution_y=1920;sc.render.fps=30
+sc.view_settings.view_transform='AgX'
+camdata=bpy.data.cameras.new('Kamera gang');camera=add('Kamera',camdata);sc.camera=camera
+camdata.sensor_fit='VERTICAL';camdata.sensor_height=32;camdata.lens=30
+camdata.dof.use_dof=True;camdata.dof.aperture_fstop=7.1
+def pose(frame):
+    t=(frame-1)/299;ease=t*t*(3-2*t)
+    x=5.05-1.55*ease;y=-11.0+.93*ease;z=2.03+.21*ease
+    camera.location=(x+.019*sin(t*8.6),y+.010*cos(t*6.4),z+.015*sin(t*10.2))
+    aim=Vector((.0+.08*ease,.55,3.30+.22*ease));delta=aim-camera.location
+    camera.rotation_euler=delta.to_track_quat('-Z','Y').to_euler();camera.rotation_euler.rotate_axis('Z',.00165*sin(t*6.8));camdata.dof.focus_distance=delta.length
+    bg.inputs['Strength'].default_value=1.03-.34*ease
+    sc.view_settings.exposure=.18
+    for obj,start,end in items:obj.hide_render=not start<=frame<end
+
+chunk,samples,percent,out=sys.argv[sys.argv.index('--')+1:]
+sc.cycles.samples=int(samples);sc.render.resolution_percentage=int(percent);sc.cycles.use_adaptive_sampling=True;sc.cycles.adaptive_threshold=.075
+sc.render.image_settings.file_format='JPEG';sc.render.image_settings.quality=97;sc.render.use_persistent_data=True
+out=Path(out).resolve();out.mkdir(parents=True,exist_ok=True)
+a,*b=map(int,chunk.split('-'));end=b[0] if b else a;timings={}
+for frame in range(a,end+1):
+    sc.frame_set(frame);pose(frame);sc.render.filepath=str(out/f'f{frame:04d}.jpg')
+    started=time.monotonic();bpy.ops.render.render(write_still=True);timings[frame]=round(time.monotonic()-started,3)
+    (out/'timings.json').write_text(json.dumps({'blender':bpy.app.version_string,'engine':sc.render.engine,'samples':sc.cycles.samples,'percent':int(percent),'seconds':timings}))
