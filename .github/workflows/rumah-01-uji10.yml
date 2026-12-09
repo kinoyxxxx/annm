@@ -1,0 +1,44 @@
+name: rumah-01-uji10
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag: {required: true, default: rumah-01-uji10-1}
+permissions:
+  contents: write
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create release
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: gh release create "${{ inputs.release_tag }}" --title "Rumah 01 uji 10 detik Blender" --notes "Grade A, 300 frame" || true
+  render:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        job: [{"name": "c00-1-25", "start": 1, "end": 25}, {"name": "c01-26-50", "start": 26, "end": 50}, {"name": "c02-51-75", "start": 51, "end": 75}, {"name": "c03-76-100", "start": 76, "end": 100}, {"name": "c04-101-125", "start": 101, "end": 125}, {"name": "c05-126-150", "start": 126, "end": 150}, {"name": "c06-151-175", "start": 151, "end": 175}, {"name": "c07-176-200", "start": 176, "end": 200}, {"name": "c08-201-225", "start": 201, "end": 225}, {"name": "c09-226-250", "start": 226, "end": 250}, {"name": "c10-251-275", "start": 251, "end": 275}, {"name": "c11-276-300", "start": 276, "end": 300}]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender 4.2.9
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libegl1 libegl-mesa0 ffmpeg > /dev/null
+          for i in 1 2 3; do curl -fsSL -o /tmp/blender.tar.xz https://download.blender.org/release/Blender4.2/blender-4.2.9-linux-x64.tar.xz && break || sleep 8; done
+          mkdir -p /tmp/blender && tar -xJf /tmp/blender.tar.xz -C /tmp/blender --strip-components=1
+          /tmp/blender/blender --version | head -1
+      - name: Render chunk
+        working-directory: videos/rumah-01
+        run: |
+          set -o pipefail
+          time xvfb-run -a /tmp/blender/blender -b --python blender/build_house.py -- render ${{ matrix.job.start }} ${{ matrix.job.end }} out-${{ matrix.job.name }} 2>&1 | tee render.log | grep -E "OBJECTS|RENDER_DONE|Error|Traceback" | tail -20
+          ls out-${{ matrix.job.name }} | wc -l
+          tar -czf ${{ matrix.job.name }}.tar.gz out-${{ matrix.job.name }}
+      - name: Upload
+        env: {GH_TOKEN: "${{ github.token }}"}
+        working-directory: videos/rumah-01
+        run: gh release upload "${{ inputs.release_tag }}" ${{ matrix.job.name }}.tar.gz render.log --clobber
