@@ -97,7 +97,7 @@ flooring('Ubin ruang keluarga',-2.59,2.59,.02,6.16,.854,.60,cream,155)
 surround('Lantai kamar',-2.64,2.64,.01,6.2,3.84,.05,wood,155)
 
 # Tall backsplash, cookware, an inset stainless sink and a swept faucet.
-box('Dinding dapur',(1.57,3.13,2.24),(2.01,.12,2.78),plaster,156)
+box('Dinding dapur',(1.60,3.13,2.24),(2.11,.12,2.78),plaster,156)
 for j in range(3):
     for i in range(9):
         box('Keramik backsplash',(.67+.217*i,3.061,1.84+.124*j),(.214,.019,.120),teal,162,bevel=.003)
@@ -179,7 +179,12 @@ for x in void_x:
 for y in void_y:
     box('Bibir sumur cahaya',(-1.535,y,6.58),(1.88,.085,.51),soffit,165)
 sx=-1.535;sy=sum(void_y)/2;sl=.16
-glassroof=box('Kaca skylight',(sx,sy,7.18+sl*sx),(1.98*math.hypot(1,sl),2.56,.022),glass,170);glassroof.rotation_euler.y=-math.atan(sl)
+# Single thin optical surface; the frame models the full laminated unit's depth.
+roofglass=glass.copy();roofglass.name='Kaca laminasi skylight'
+roofnt=roofglass.node_tree;fresnel=next(n for n in roofnt.nodes if n.type=='FRESNEL')
+fresnel.inputs['IOR'].default_value=1.42
+vs=[(x,y,7.18+sl*x) for x,y in [(sx-.99,sy-1.28),(sx-.99,sy+1.28),(sx+.99,sy+1.28),(sx+.99,sy-1.28)]]
+glassroof=mesh('Kaca skylight',vs,[(0,1,2,3)],roofglass,170)
 for x in [sx-.97,sx,sx+.97]:
     box('Profil skylight',(x,sy,7.20+sl*x),(.055,2.58,.08),al,169,bevel=.009)
 for y in [sy-1.27,sy,sy+1.27]:
