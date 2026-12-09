@@ -175,7 +175,7 @@ def wall(name,x,y,z,w,d,h,t,mat=plaster):
     # Actual courses of blockwork appear before the final plaster pass.
     courses=max(1,round(h/.43));finish=150+int(abs(x)*1.8)
     for i in range(courses):
-        zh=h/courses;box('Bata '+name,(x,y,z+zh*(i+.5)),(w,d,zh-.006),brick,min(t+i,finish-1),finish)
+        zh=h/courses;box('Bata '+name,(x,y,z+zh*(i+.5)),(w,d,zh-.006),brick,min(t+i,finish-1),finish+2.5)
     return box(name,(x,y,z+h/2),(w+.014,d+.014,h),mat,finish,bevel=.008)
 for k,z in enumerate([.80,3.81]):
     t=88+16*k
@@ -251,7 +251,7 @@ def pantiles(cx,yfront,half,depth,elev,slope,st,main):
         vs=[];fs=[];nr=math.ceil(run/.37);nc=8
         for i in range(nr):
             xa=-half+i*run/nr;xb=xa+run/nr+.027
-            if main and void_y[0]-.001<=yc+.1175<=void_y[1] and void_x[0]<=cx+(xa+xb)*.5<=void_x[1]:
+            if main and yc+.235>void_y[0]-.035 and yc<void_y[1]+.035 and cx+xb>void_x[0]-.035 and cx+xa<void_x[1]+.035:
                 continue
             idx=len(vs)
             for x in (xa,xa+.033,xb):
@@ -267,7 +267,7 @@ pantiles(0,-.99,3.02,7.78,6.99,.16,157,True)
 # Interior volumes, fabric, lighting fixtures and modest domestic objects.
 for z,st in [(.82,151)]:
     box('Finis lantai',(0,3.12,z),(5.27,6.22,.045),wood,st)
-    box('Dinding dalam',(.60,4.4,z+1.31),(.16,3.25,2.62),soffit,st)
+    box('Dinding dalam',(.60,4.4,z+1.39),(.16,3.25,2.78),soffit,st)
     box('Bangku sofa',(-1.45,1.96,z+.32),(1.74,.73,.41),cushion,st+2,bevel=.09)
     box('Sandaran',(-1.46,2.24,z+.59),(1.75,.24,.68),cushion,st+2,bevel=.09)
     for k in range(2):
@@ -288,9 +288,15 @@ for x,z in [(2.22,2.83),(-2.55,3.01)]:
     area('Wall wash',(x,-.13,z-.12),(x,.08,z-.95),36,(1,.61,.29),.15,174)
 # Neighboring plots follow irregular setbacks with individual doors, vents, rain pipes and fences.
 neighbor_mats=[oldpaint,dirty,scan('Kapur pudar','plastered_wall_04',3.5,(.56,.47,.36),.68),scan('Plester dapur lama','worn_cracked_plaster',3.7,(.53,.53,.40),.55),brick,scan('Biru abu','concrete_wall_005',4.8,(.31,.40,.43),.70)]
+def roof_fill(x,w,y,d,h,elev,pitch,mat):
+    # Model the sloping wall head up to the underside of the roof.
+    vs=[(x+xx,yy,zz) for yy in [y,y+d] for xx,zz in
+        [(-w/2,h-.56),(w/2,h-.56),(w/2,elev+pitch*w/2-.045),(-w/2,elev-pitch*w/2-.045)]]
+    mesh('Pasangan di bawah atap',vs,[(0,1,2,3),(7,6,5,4),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)],mat)
 def neighbor(x,w,y,h,idx):
     m=neighbor_mats[idx%len(neighbor_mats)]
-    box('Rumah kampung',(x,y+2.55,h/2),(w,5.1,h),m)
+    roof_fill(x,w,y,5.1,h,h+.13,.10*(-1 if idx%2 else 1),m)
+    box('Rumah kampung',(x,y+2.55,(h-.56)/2),(w,5.1,h-.56),m)
     box('Plint lembap',(x,y-.025,.24),(w+.025,.07,.48),concrete)
     box('Batu tepi',(x,y-.30,.115),(w+.04,.63,.23),stone,bevel=.016)
     for k in range(2 if h>4.6 else 1):
@@ -349,7 +355,7 @@ for j in range(29):
     radius=rng.uniform(.16,.57);h=rng.uniform(.07,.23);vs=[(x,y,.037+h)]
     for k in range(10):
         a=k*2*pi/10;r=radius*rng.uniform(.70,1.2)
-        vs.append((x+r*cos(a),y+r*sin(a)*.76,.045+rng.uniform(-.008,.022)))
+        vs.append((x+r*cos(a),y+r*sin(a)*.76,.023+rng.uniform(-.009,.004)))
     mesh('Urugan kasar',vs,[(0,k+1,(k+1)%10+1) for k in range(10)],dirt,1,48)
 for j in range(4):
     xx=-2.68+j*1.77
@@ -365,6 +371,7 @@ for x in [-19.5,-6.5,7.9,21.0]:
     for j in range(3):
         rod('Isolator porselen',(x,y-.40+j*.4,7.04),(x,y-.40+j*.4,7.22),.050,porcelain)
 for i,(xa,xb) in enumerate([(-34,-19.5),(-19.5,-6.5),(-6.5,7.9),(7.9,21)]):
+    if xa==-6.5:continue  # The utilities terminate at the two side poles.
     for j in range(4):
         y=-3.44+j*.30;z=7.18 if j<3 else 6.42
         sag=.38+.10*j
@@ -443,16 +450,10 @@ for x in [-2.36,-.58,2.49]:
     lamp('Aksen kebun',(x,-.64,1.04),11,(1,.65,.32),.085,203)
 
 bookcols=[base('Sampul bata',(.29,.106,.065)),base('Sampul sage',(.16,.24,.19)),base('Sampul kertas',(.57,.48,.36))]
-for j in range(2):
-    z=1.75+j*.37
-    box('Rak dapur',(1.57,2.52,z),(1.41,.25,.042),wood,161)
-    for k in range(5-j):
-        xx=.99+k*.145
-        rod('Gelas keramik',(xx,2.49,z+.023),(xx,2.49,z+.14+(k%2)*.035),.046,linen,163)
 for k in range(3):
     box('Papan kabinet atas',(1.01+k*.52,2.79,2.40),(.49,.38,.55),soffit,163,bevel=.011)
     box('Pegangan kabinet',(1.10+k*.52,2.588,2.22),(.13,.022,.012),iron,163)
-box('Dinding ruang keluarga',(-1.54,3.12,2.07),(2.10,.105,2.50),soffit,156)
+box('Dinding ruang keluarga',(-1.54,3.12,2.24),(2.10,.105,2.78),soffit,156)
 for k in range(2):
     xx=-2.04+.52*k;zz=2.55+.06*k
     box('Bingkai cetak seni',(xx,3.042,zz),(.41,.046,.57),wood,157)
