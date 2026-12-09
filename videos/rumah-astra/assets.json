@@ -314,5 +314,17 @@
  "worn_cracked_plaster/rough.jpg": {
   "md5": "6ca8fbd687683ddfa47d8f402fb6c56e",
   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_cracked_plaster/worn_cracked_plaster_rough_1k.jpg"
+ },
+ "asphalt_02/color.jpg": {
+  "md5": "fa19772d4817754c3efab708c651f5a8",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_diff_1k.jpg"
+ },
+ "asphalt_02/rough.jpg": {
+  "md5": "ec80a2929797c1b3ffc121c4f665585a",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_rough_1k.jpg"
+ },
+ "asphalt_02/normal.jpg": {
+  "md5": "338da8de636ea36133170578cac82e8e",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_nor_gl_1k.jpg"
  }
 }
