@@ -33,8 +33,9 @@ for row in range(3):
         y=17+row*6.5+rng.uniform(-.75,.75)
         w=rng.uniform(4.05,4.8);depth=rng.uniform(4.35,5.8);h=rng.uniform(3.2,7.)
         m=neighbor_mats[(col+2*row)%len(neighbor_mats)]
-        box('Rumah belakang',(x,y+depth/2,h/2),(w,depth,h),m)
+        box('Rumah belakang',(x,y+depth/2,(h-.56)/2),(w,depth,h-.56),m)
         pitch=rng.uniform(.13,.29)*(-1 if col%2 else 1)
+        roof_fill(x,w,y,depth,h,h+.10,pitch,m)
         roof=box('Genteng kampung',(x,y+depth/2,h+.1),(w+.45,depth+.62,.14),tile)
         roof.rotation_euler.y=-math.atan(pitch)
         for q in (-1,1):
@@ -96,7 +97,7 @@ flooring('Ubin ruang keluarga',-2.59,2.59,.02,6.16,.854,.60,cream,155)
 surround('Lantai kamar',-2.64,2.64,.01,6.2,3.84,.05,wood,155)
 
 # Tall backsplash, cookware, an inset stainless sink and a swept faucet.
-box('Dinding dapur',(1.57,3.13,2.13),(2.01,.12,2.62),plaster,156)
+box('Dinding dapur',(1.57,3.13,2.24),(2.01,.12,2.78),plaster,156)
 for j in range(3):
     for i in range(9):
         box('Keramik backsplash',(.67+.217*i,3.061,1.84+.124*j),(.214,.019,.120),teal,162,bevel=.003)
@@ -126,9 +127,9 @@ for j,x in enumerate([-1.64,-.85]):
     ob=box('Bantal ranjang',(x,2.75,4.49),(.69,.41,.17),linen,161,bevel=.079);ob.rotation_euler.z=.04*(-1)**j
 vs=[];fs=[]
 for i in range(43):
-    x=-2.11+i*1.74/42;drop=max(0,abs(x+1.24)-.73)
+    x=-2.11+i*1.74/42;drop=max(0,abs(x+1.24)-.79)
     for j in range(22):
-        y=1.0+j*.94/21;z=4.433-2.7*drop+.015*sin(i*.80+.56*j)+.006*cos(.7*j)
+        y=1.0+j*.94/21;z=4.463-2.65*drop+.009*sin(i*.80+.56*j)+.006*cos(.7*j)
         vs.append((x,y+.012*sin(i*.76),z))
         if i and j:
             k=i*22+j;fs.append((k-23,k-1,k,k-22))
@@ -197,6 +198,75 @@ area('Pantulan langit void',(sx,sy,6.86),(sx-.20,sy-.38,.86),195,(.84,.92,1),1.5
 area('Cahaya dari bukaan depan',(.2,-.20,2.83),(-.09,2.,1.43),85,(.91,.93,1),2.5,160)
 area('Cahaya jendela kamar',(-.31,.32,5.69),(-1.2,2.62,4.24),85,(.90,.94,1),1.75,162)
 
+# Finish the soffit and scuff-resistant plinth; furnish the close camera angles.
+surround('Plafon bawah',-2.64,2.64,.0,6.2,3.572,.045,soffit,155)
+box('Tanah gang dan ambang',(0,0,-.56),(120,75,.44),dirt)
+for i,(x,y,w,d) in enumerate([(-11,3.03,16.1,6.8),(10.74,3.03,15.75,6.8)]):
+    box('Tapak tetangga',(x,y,-.12),(w,d,.28),dirty)
+for x in [-2.56,2.56]:
+    box('Plint ruang',(x,1.59,.923),(.044,3.04,.12),wood,163,bevel=.004)
+for x in [-2.30,-.61]:
+    box('Lengan dipan sofa',(x,1.97,1.36),(.135,.76,.27),cushion,161,bevel=.064)
+for x in [-2.18,-.71]:
+    for y in [1.70,2.19]:
+        rod('Kaki sofa',(x,y,.86),(x,y,.97),.035,wood,160)
+# A soft cushion with a sewn edge follows the same inflated outline on each side.
+def pillow(x,y,z,w,d,h,angle,mat):
+    vs=[];fs=[];perimeter=[]
+    for i in range(40):
+        a=2*pi*i/40
+        px=math.copysign(abs(cos(a))**.47,cos(a))*w/2
+        pz=math.copysign(abs(sin(a))**.47,sin(a))*h/2
+        perimeter.append((px,pz))
+    for radius,depth in [(.005,-.92),(.55,-1),(.90,-.70),(1,0),(.9,.70),(.55,1),(.005,.92)]:
+        for px,pz in perimeter:vs.append((px*radius,depth*d*.5,pz*radius))
+    for j in range(6):
+        for k in range(40):fs.append((40*j+k,40*j+(k+1)%40,40*j+(k+1)%40+40,40*j+k+40))
+    ob=mesh('Bantal hias jahit',vs,fs,mat,164);ob.location=(x,y,z);ob.rotation_euler=(.16,angle,.05)
+    for poly in ob.data.polygons:poly.use_smooth=True
+pillow(-2.04,1.982,1.62,.37,.20,.36,-.13,throw)
+pillow(-.91,2.01,1.59,.39,.19,.31,.22,towel)
+# A woven runner and fringe give the floor a fine-scale textile surface.
+rug=base('Tikar pandan',(.36,.268,.151),.84)
+rt=rug.node_tree;coord=rt.nodes.new('ShaderNodeTexCoord');wv=rt.nodes.new('ShaderNodeTexWave')
+wv.inputs['Scale'].default_value=126;rt.links.new(coord.outputs['Object'],wv.inputs[0])
+ramp2=rt.nodes.new('ShaderNodeValToRGB');rt.links.new(wv.outputs['Fac'],ramp2.inputs[0])
+ramp2.color_ramp.elements[0].color=(.27,.18,.102,1);ramp2.color_ramp.elements[1].color=(.47,.345,.215,1)
+rt.links.new(ramp2.outputs[0],rt.nodes.get('Principled BSDF').inputs['Base Color'])
+box('Tikar keluarga',(-1.40,1.20,.872),(1.84,.91,.012),rug,164,bevel=.006)
+for i in range(35):
+    x=-2.27+i*.051
+    rod('Rumbai tikar',(x,.745,.872),(x+.005*cos(i),.695+.009*sin(i),.872),.004,linen,164)
+# Teacup and plate, wall shelf and task light.
+def cup(x,y,z,r,mat):
+    bowl('Cangkir glasir',x,y,z,[(.002,0),(.66*r,0),(.92*r,.14*r),(r,1.96*r),(.90*r,2*r),(.84*r,1.83*r),(.57*r,.24*r),(.002,.23*r)],mat)
+    wire('Telinga cangkir',[(x+r*.85,y,z+r*1.6),(x+r*1.65,y,z+r*1.5),(x+r*1.64,y,z+r*.70),(x+r*.87,y,z+r*.50)],r*.11,mat,164)
+cup(-1.76,.89,1.256,.045,ceramic)
+box('Rak gelas dinding',(1.48,2.94,2.14),(1.46,.19,.035),wood,161,bevel=.006)
+for k in range(3):cup(1.14+k*.24,2.935,2.158,.041+k*.003,ceramic if k!=1 else oldpaint)
+for k in range(3):
+    bowl('Piring saji',1.98,2.94,2.159+k*.013,[(.034,.0),(.085,.005),(.091,.016),(.083,.018),(.048,.007)],ceramic)
+area('Pantulan meja dapur',(1.6,2.70,2.26),(1.59,2.82,1.78),9,(1,.84,.66),.58,163)
+# Fittings in the shower and visible evidence of the stairwell depth.
+for x,h in [(1.56,.17),(1.69,.136)]:
+    bowl('Botol sabun',x,5.99,4.73,[(.028,0),(.036,.015),(.035,h*.78),(.016,h*.89),(.015,h)],oldpaint)
+box('Rak sabun',(1.64,6.02,4.71),(.38,.19,.032),wood,162,bevel=.009)
+box('Saluran pancuran',(1.91,5.75,3.901),(.23,.12,.008),al,163,bevel=.009)
+for i in range(7):box('Celah drain',(1.825+i*.028,5.75,3.906),(.011,.078,.004),black,163)
+for y in [3.96,5.26]:
+    box('Tarikan kabinet mandi',(2.005,y+.21 if y<4 else y-.41,4.62),(.023,.13,.016),al,163)
+box('Bata ekspos bordes',(-1.51,5.97,4.09),(1.84,.073,4.40),brick,160)
+for x in [-2.34,-.72]:
+    box('Bingkai sumur', (x,5.915,4.14),(.038,.035,4.3),wood,161)
+for i in range(5):
+    box('Sirip lampu tangga',(-2.50,4.16+i*.31,1.61+i*.24),(.042,.17,.048),iron,163)
+# Hemmed bedspread. The thin edge and contrast stitching catch raking light.
+mod=cover.modifiers.new('Tebal selimut','SOLIDIFY');mod.thickness=.009
+for j in [1,2,19,20]:
+    pts=[tuple(cover.data.vertices[i*22+j].co+Vector((0,0,.003))) for i in range(0,43,2)]
+    wire('Jahitan selimut',pts,.0023,linen,163)
+
+
 def smooth(a,b,x):
     u=max(0,min(1,(x-a)/(b-a)))
     return u*u*(3-2*u)
@@ -238,12 +308,12 @@ bedroom=[
  (48.44,.80,.51,5.13,-1.27,2.51,4.68,21)]
 bathroom=[
  (48.14,.96,3.37,5.20,1.61,5.40,4.86,16),
- (50.0,1.11,3.61,5.18,1.69,5.38,4.95,16),
- (51.92,1.37,3.77,5.25,1.69,5.58,5.09,17)]
+ (50.0,1.11,3.61,5.18,1.94,5.28,4.91,15),
+ (51.92,1.37,3.77,5.25,2.0,5.45,5.04,16)]
 atrium=[
- (51.62,-1.38,3.53,2.73,-1.55,4.98,5.95,16),
- (53.30,-1.64,3.92,3.36,-1.53,4.92,6.41,17),
- (55.16,-1.71,4.11,4.02,-1.5,4.79,6.83,18)]
+ (51.62,-.25,3.66,4.94,-1.55,5.19,4.19,16),
+ (53.30,-1.24,3.76,4.66,-1.73,5.45,5.14,17),
+ (55.16,-1.53,3.90,4.68,-1.50,4.89,6.83,17)]
 reveal=[
  (54.86,3.0,-8.25,1.69,-.20,.30,3.65,22),
  (58.5,3.57,-8.95,2.35,-.10,.51,3.64,23),
@@ -267,6 +337,7 @@ for obj,start,end in items:
     grow=0
     if obj.name.startswith(('Kolom beton','Kolom dasar','Poer setempat','Sloof','Pondasi teras')):grow=4
     elif obj.name.startswith(('Bata ','Bilahan ','Tiang pagar')):grow=1.5
+    elif obj.name.startswith(('Dinding privasi','Belakang','Ambang atas','Pipi ','Dada lantai','Kolom pintu','Dinding kanan pintu','Lintel ')):grow=2.5
     if grow:
         parts.append((obj,start,grow,obj.location.z,obj.dimensions.z,obj.scale.z))
 lights=[(o,o.data.energy) for o in sc.objects if o.type=='LIGHT']
