@@ -255,8 +255,22 @@ def gable(x0,x1,y0,y1,base_z,rise,st,material,main=True):
 
 # Street and original neighborhood with distant roof silhouettes, fenced gardens and tree belts.
 slab('Bumi',-110,110,-70,88,-.39,.31,dirt,1)
-slab('Jalan',-100,100,-55,-4.5,-.12,.12,road,1)
+slab('Jalan',-100,100,-13.4,-4.5,-.12,.12,road,1)
 slab('Bahu jalan',-100,100,-4.5,-3.8,-.10,.14,stone,1)
+slab('Trotoar di seberang',-100,100,-15.0,-13.4,-.075,.11,stone,1)
+verge=scan('Rumput tepian','brown_mud_leaves_01',1.4,(.145,.18,.068),.72,.45)
+slab('Tepi jalan berumput',-100,100,-48,-15.0,-.078,.08,verge,1)
+for j in range(28):
+    x=-24+j*1.83
+    if -13<x<9:continue
+    plant('shrub_04',(x,-15.1+rng.uniform(-.46,.28),.012),rng.uniform(.36,.65),1)
+for i in range(4):
+    plant('tree_small_02',(8.6+i*6,-15.78,.02),3.8+i*.21,1)
+for x in [-6.35,6.68]:
+    for y in [-2.88,11.30]:rod('Patok',(x,y,.06),(x+.011,y,.55),.026,oak,1,99)
+wire('Garis ukur',[(-6.35,-2.88,.39),(0,-2.88,.358),(6.68,-2.88,.38)],.006,linen,1,60)
+for j in range(16):
+    box('Bata persiapan',(-5.6+(j%4)*.32,-2.33+.18*((j//4)%2),.13+.17*(j//8)),(.307,.17,.16),brick,19,99,bevel=.008)
 for i in range(-15,16):
     x=i*6.8
     if abs(i)>1 or i==0:
@@ -286,12 +300,12 @@ for x in [-5.8,-.9,1.9,5.9]:
         st=17+(x+6)*.4+y*.5
         box('Poer',(x,y,.05),(.62,.65,.22),concrete,st)
         for dx in [-.052,.052]:rod('Stek',(x+dx,y,.07),(x+dx,y,1.1),.012,rust,st+2,57)
-        box('Kolom',(x,y,1.66),(.18,.18,3.18),concrete,st+15)
+        box('Kolom',(x,y,1.66),(.18,.18,3.18),concrete,st+15,112)
 for x0,x1 in [(-5.8,-.9),(1.9,5.9)]:
     slab('Sloof',x0,x1,1.4,10.8,-.01,.195,grout,39)
     flooring('Lantai',x0,x1,1.4,10.8,.191,.75,sand,118)
     slab('Plafon',x0,x1,1.4,10.8,3.21,.08,soffit,116)
-    for x in [x0,x1]:box('Balok cincin',(x,6.1,3.15),(.18,9.48,.20),concrete,56)
+    for x in [x0,x1]:box('Balok cincin',(x,6.1,3.15),(.18,9.48,.20),concrete,56,112)
     gable(x0,x1,1.4,10.8,3.25,1.30 if x0<0 else 1.05,94 if x0<0 else 99,plaster)
 wall('Barat luar','y',-5.8,1.4,10.8,F,3.25)
 wall('Dinding dapur','x',10.8,-5.8,-.9,F,3.25)
@@ -314,12 +328,12 @@ for y in [1.72,5.10,8.48]:
     box('Gagang pintu',(2.75,y+.069,1.16),(.15,.065,.027),steel,146,bevel=.007)
 # Covered outdoor circulation and open garden access.
 slab('Teras depan',-5.95,1.92,-.96,1.42,0,.19,stone,126)
-slab('Selasar',.81,1.91,1.4,10.9,0,.195,stone,126)
+slab('Selasar',.81,1.91,1.4,9.10,0,.195,stone,126)
 slab('Jembatan ke meja makan',-.92,.83,5.28,6.48,0,.195,stone,127)
 for x in [.88,1.84]:
     for y in [1.47,4.83,8.18,10.74]:
         box('Tiang selasar',(x,y,1.49),(.075,.075,2.62),charcoal,133)
-slab('Atap selasar',.63,2.10,1.28,10.93,2.85,.13,oak,135)
+slab('Atap selasar',.63,2.10,1.28,9.05,2.85,.13,oak,135)
 slab('Kanopi teras',-6.10,1.99,-1.10,1.55,2.88,.16,soffit,135)
 for x in [-5.79,-.85,1.82]:box('Tiang teras',(x,-.83,1.56),(.13,.13,2.75),clay[0],134)
 # Terracotta screen with real openings and alternating recessed dividers.
@@ -410,11 +424,11 @@ def textile(x,y,z,w,d,mat):
         u=i/46*2-1
         for j in range(32):
             v=j/31
-            side=max(0,(abs(u)-.88)/.12)
-            end=max(0,(.10-v)/.10)
-            px=x+u*w/2-side*.048*(1 if u>0 else -1)
+            side=max(0,(abs(u)-.92)/.08)
+            end=max(0,(.032-v)/.032)
+            px=x+u*w/2-side*.021*(1 if u>0 else -1)
             py=y+(v-.5)*d+.014*sin(10*u)*v**6
-            pz=z-.145*side**1.5-.075*end+.016*sin(16*u+4*v)*cos(4*v)+.011*sin(36*u-5*v)
+            pz=z-.135*side**1.7-.102*end+.010*sin(16*u+4*v)*cos(4*v)+.011*sin(36*u-5*v)
             vs.append((px,py,pz))
     for i in range(46):
         for j in range(31):
@@ -474,14 +488,14 @@ for i in range(5):
     x=-4.64+i*.73
     furniture('Badan kabinet',(x,10.35,.625),(.727,.69,.85),sage)
     for j in range(2):
-        furniture('Laci berlis',(x,9.991,.445+.385*j),(.70,.039,.36),sage)
+        furniture('Laci berlis',(x,9.991,.445+.385*j),(.70,.039,.376),sage)
         furniture('Tarikan',(x,9.957,.55+.385*j),(.18,.035,.020),steel,.005)
 slab('Meja kompor',-4.995,-3.85,9.965,10.70,1.05,.064,sand,151)
 slab('Meja persiapan',-3.14,-1.33,9.965,10.70,1.05,.064,sand,151)
 for ya,yb in [(9.965,10.12),(10.55,10.70)]:slab('Bibir bak',-3.85,-3.14,ya,yb,1.05,.064,sand,151)
 # Lower the sink cabinet top inside the aperture with a metallic recessed bowl.
 for o in list(sc.objects):
-    if o.name.startswith('Badan kabinet') and -4.1<o.location.x<-3.0:o.scale.z=.69;o.location.z-=.12
+    if o.name.startswith('Badan kabinet') and -4.1<o.location.x<-3.0:o.scale.z=.82;o.location.z-=.0765
 lathe('Bak cuci',-3.495,10.335,.934,[(.010,0),(.23,.014),(.33,.176),(.357,.185),(.365,.177)],steel,1.04,.64)
 tube('Kran leher angsa',[(-3.49,10.60,1.115),(-3.49,10.60,1.40),(-3.49,10.52,1.48),(-3.49,10.38,1.46),(-3.49,10.35,1.40)],.016,steel)
 furniture('Kompor tanam',(-2.09,10.31,1.128),(.97,.54,.031),charcoal)
@@ -514,7 +528,7 @@ def bed(x,head,width,mat):
     for i in range(round(width/.10)):
         xx=x-width*.46+i*.098
         furniture('Alur kepala ranjang',(xx,head-.055,.994),(.012,.012,.66),walnut,.004)
-    textile(x,y-.23,.746,width+.16,1.62,mat)
+    textile(x,y-.26,.767,width+.20,1.75,mat)
     for dx in ([-.41,.41] if width>1.4 else [0]):
         soft('Bantal tidur',x+dx,head-.345,.808,.70,.46,.19,sheets,.12)
 def reading(x,y):
@@ -527,8 +541,8 @@ def wardrobe(x,y,w):
     for k in [-1,1]:
         furniture('Daun lemari',(x+k*w*.247,y-.278,1.36),(w*.48,.035,2.25),sage)
         bar('Pegangan lemari',(x+k*.052,y-.315,1.20),(x+k*.052,y-.315,1.46),.010,steel)
-bed(4.25,4.61,1.70,throw);reading(2.99,4.25)
-wardrobe(5.22,1.86,1.10)
+bed(4.25,4.61,1.70,throw);reading(5.47,4.24)
+wardrobe(2.60,4.41,1.06)
 art(4.27,4.701,2.06,.98,.78,'x',5)
 bed(4.93,7.99,1.07,ink)
 table(3.03,7.64,.985,1.61,.66,oak);chair(3.13,7.02,pi)
@@ -551,9 +565,6 @@ furniture('Meja wastafel',(2.92,10.40,1.082),(1.26,.54,.06),sand)
 lathe('Wastafel keramik',2.91,10.38,1.113,[(.05,0),(.145,.006),(.22,.084),(.239,.13),(.23,.136),(.198,.104),(.125,.026),(.013,.021)],ceramic,1.19,.89)
 tube('Kran wastafel',[(3.22,10.55,1.115),(3.22,10.55,1.38),(3.16,10.50,1.40),(3.08,10.48,1.36)],.013,steel)
 mirror=base('Perak cermin',(.87,.90,.89),.025,1)
-for r,y,m in [(.473,10.654,walnut),(.451,10.626,mirror)]:
-    bar('Cermin bundar' if m==mirror else 'Bingkai cermin',(2.94,y,1.976),(2.94,y-.023,1.976),r,m).data # replace decagonal end with a circular face below
-mesh('Permukaan cermin',[(2.94+.455*cos(i*pi/48),10.599,1.976+.455*sin(i*pi/48)) for i in range(96)],[tuple(range(96))],mirror,151)
 lathe('Kloset',4.08,10.22,F,[(.143,0),(.158,.04),(.126,.18),(.197,.31),(.211,.394),(.206,.413),(.167,.421),(.141,.377),(.098,.29),(.029,.23)],ceramic,.97,1.30)
 furniture('Tangki WC',(4.08,10.52,.778),(.40,.167,.41),ceramic,.062)
 furniture('Tombol flush',(4.08,10.50,.986),(.08,.03,.009),steel)
@@ -608,4 +619,120 @@ for name,x,y,z,w in [('Keluarga',-2.4,4.12,2.83,220),('Makan',-2.30,7.24,2.95,15
     area('Isi '+name,(x,y,z),(x+.30,y+.77,.62),w,(1,.89,.75),1.57,150)
 for x in [-3.82,4.06]:area('Grazing fasad',(x,-.1,2.40),(x,1.4,3.63),95,(1,.60,.30),.80,154)
 
+
+
+# The neighborhood continues behind the first houses, including across the drone's high sightline.
+for row in range(5):
+    y=24.1+row*8.4
+    for col in range(-8,9):
+        x=col*7.1+(row%2)*2.85+rng.uniform(-.55,.55)
+        yy=y+rng.uniform(-1.0,1.0);w=rng.uniform(4.45,6.50);d=rng.uniform(4.3,6.2)
+        h=rng.uniform(2.85,4.38)+(1.83 if (col+2*row)%6==0 else 0)
+        m=[dirty,sage,plaster,oldpaint,brick][(col+row)%5]
+        slab('Rumah gang belakang',x-w/2,x+w/2,yy,yy+d,0,h,m,1)
+        slope=rng.uniform(.94,1.66)
+        vs=[(x+u,yy+v,h+z) for u,v,z in [(-w/2-.32,-.40,0),(w/2+.32,-.40,0),(w/2+.32,d+.40,0),(-w/2-.32,d+.40,0),(-w*.32,d*.5,slope),(w*.32,d*.5,slope)]]
+        mesh('Atap kampung belakang',vs,[(0,1,5,4),(1,2,5),(2,3,4,5),(3,0,4)],tile if (col-row)%3 else oldpaint)
+        for dx in [-w*.25,w*.16]:
+            box('Jendela gang belakang',(x+dx,yy-.035,h-.99),(.86,.076,1.09),ink)
+            box('Ambang gang belakang',(x+dx,yy-.099,h-1.55),(.98,.17,.072),soffit)
+        if (col+row)%3==0:plant('shrub_02',(x+w*.51,yy+.91,.01),rng.uniform(2.3,3.9),1)
+# A shallow planted ridge breaks the upper contour of the physical ground.
+vs=[];fs=[]
+for j in range(4):
+    for k in range(85):
+        x=-168+k*4.0;z=(1.1+.88*sin(x*.085)+1.4*cos(x*.032))*j*.72+j*.35
+        vs.append((x,65+j*8.1,z))
+for j in range(3):
+    for k in range(84):
+        a=j*85+k;fs.append((a,a+1,a+86,a+85))
+mesh('Kontur kebun belakang',vs,fs,verge)
+for k in range(94):
+    x=-138+k*3.02
+    plant('shrub_04',(x,77+rng.uniform(-1,2.5),1.18+.86*sin(x*.085)+1.26*cos(x*.032)),rng.uniform(3.7,6.7),1)
+# Modest stepped wall at the front garden, service gates next door and street-side planting.
+slab('Dinding taman depan',-6.80,-4.31,-3.53,-3.32,.08,.51,plaster,168)
+slab('Kop taman depan',-6.85,-4.27,-3.56,-3.29,.59,.071,clay[1],169,.012)
+for x in [-9.10,9.61]:
+    slab('Taman tetangga',x-1.48,x+1.48,-2.90,.60,.01,.17,gravel,1)
+    slab('Pagar tetangga depan',x-1.5,x+1.51,-3.02,-2.89,0,.58,oldpaint,1)
+    for j in range(15):
+        box('Pagar kayu tetangga',(x-1.36+j*.193,-2.94,.91),(.061,.082,.69),wood)
+    plant('shrub_04',(x,-1.03,.18),1.67,1)
+for j in range(18):
+    x=-6.94+(j%3)*.19; y=-2.8+(j//3)*.87
+    plant('fern_02',(x,y,.08),rng.uniform(.35,.72),184)
+# Visible joinery, storm drainage, garden edges and roof ventilation.
+for cx,cy in [(-3.35,1.4),(3.90,1.4)]:
+    furniture('Reces ventilasi',(cx,cy-.104,3.62),(1.52,.034,.31),walnut,.015)
+    for j in range(5):
+        louvre=box('Kisi angin bubungan',(cx,cy-.142,3.49+.061*j),(1.45,.058,.038),clay[1],146,bevel=.003)
+        louvre.rotation_euler.x=-.24
+for x in [-5.82,-.88,1.88,5.90]:
+    rod('Talang jatuh',(x,10.91,.21),(x,10.91,3.19),.041,charcoal,145)
+for j in range(16):
+    x=-6.45+j*.352
+    box('Kanstin taman',(x,-3.52,.102),(.346,.14,.18),stone,169,bevel=.01)
+for x in [-5.8,6.1,-12.7,13.4]:
+    box('Besi inlet',(x,-4.57,.008),(.70,.33,.016),charcoal)
+    for j in range(13):box('Bilah drain jalan',(x-.32+j*.054,-4.57,.022),(.021,.30,.026),steel,bevel=.003)
+# Irregular leaf litter and a second verge break the asphalt at street level.
+leaf=base('Daun gugur',(.21,.12,.056),.87)
+for j in range(210):
+    x=rng.uniform(-18,18);y=-4.51-rng.expovariate(1.38)
+    w=rng.uniform(.012,.029);l=rng.uniform(.034,.085);ang=rng.uniform(-pi,pi)
+    pts=[(x+u*cos(ang)-v*sin(ang),y+u*sin(ang)+v*cos(ang),z) for u,v,z in [(-l,0,.011),(0,-w,.012),(l*.81,0,.016),(0,w,.020),(0,0,.026)]]
+    mesh('Daun tersapu',pts,[(0,1,4),(1,2,4),(2,3,4),(3,0,4)],leaf)
+for i in range(3):
+    plant('tree_small_02',(-9.13-i*5,-3.5+rng.uniform(-.15,.26),.04),4.8+.41*i,1)
+    plant('tree_small_02',(9.68+i*5,-2.45,.04),4.0+.32*i,1)
+for i in range(95):
+    plant('tree_small_02',(-81+i*1.72,30+rng.uniform(-2.5,9.0),-.04),rng.uniform(5.0,11.7),1)
+# Raise the far canopy in uneven groups to break up the distant sightline.
+for i in range(41):
+    plant('tree_small_02',(-72+i*3.6,41+rng.uniform(-3,4),0),9.1+2.4*sin(i*.43)+rng.uniform(-1.1,1.6),1)
+for j in range(3):
+    x=-3.16+j*1.39
+    lamp('Aksen tanaman',(x,-2.16,.31),16,(1,.59,.30),.13,184)
+for i in range(47):
+    plant('shrub_02',(-66+i*2.86,27+rng.uniform(-1.6,2.2),0),rng.uniform(2.3,4.8),1)
+# A low ottoman of woven cane, task light, counter utensils and real glass porthole highlights.
+rugmat=scan('Tikar pandan bertekstur','weathered_planks',.58,(.30,.194,.108),.82,.13)
+sc.objects['Tikar'].data.materials[0]=rugmat
+for j in range(5):
+    for side in [-1,1]:
+        furniture('Garis tenun',(-3.83,3.69+side*(1.31+j*.032),.228),(2.435,.013,.002),[walnut,sheets,throw][j%3],.001)
+# Drapery with an undulating selvage catches daylight in the master bedroom.
+for pos in [2.01,3.08]:
+    vs=[];fs=[]
+    for j in range(3):
+        for k in range(41):
+            u=k/40
+            vs.append((5.72-.046*cos(u*pi*8)-.010*sin(j+u),pos+u*.165, .50+1.13*j+.009*cos(u*pi*8)))
+    for j in range(2):
+        for k in range(40):
+            a=j*41+k;fs.append((a,a+1,a+42,a+41))
+    curtain=mesh('Voilage',vs,fs,sheets,151)
+    for poly in curtain.data.polygons:poly.use_smooth=True
+tube('Rel gorden',[(5.70,1.97,2.78),(5.70,3.26,2.78)],.012,steel)
+for j in range(4):
+    bar('Kaki lemari',(2.24+.71*(j%2),4.24+.35*(j//2),F),(2.24+.71*(j%2),4.24+.35*(j//2),.28),.035,walnut)
+vessel(-1.56,10.46,1.116,.083,.145,ceramic)
+for j in range(4):
+    xx=-1.61+j*.029
+    bar('Gagang sutil',(xx,10.46,1.20),(xx+.022*(j-1),10.44,1.45+j*.02),.009,walnut)
+    soft('Sendok kayu',xx+.022*(j-1),10.44,1.454+j*.02,.042,.019,.074,oak)
+# Rounded mirror bezel and an indirect sconce.
+for r,y,mat in [(.478,10.614,walnut),(.455,10.596,mirror)]:
+    disc_y('Cermin lingkaran',2.94,y,1.976,r,mat)
+for j in [-1,1]:
+    furniture('Dudukan lampu cermin',(2.94+.33*j,10.58,2.56),(.031,.15,.05),steel,.006)
+bar('Lampu di atas cermin',(2.54,10.51,2.56),(3.34,10.51,2.56),.026,warm)
+tube('Selang bidet',[(4.36,10.64,.84),(4.43,10.56,.51),(4.55,10.55,.47),(4.52,10.6,.90)],.009,steel)
+bar('Semprotan bidet',(4.52,10.60,.85),(4.49,10.55,.965),.017,steel)
+for i in range(5):
+    soft('Cucian lipat',.99,10.32,1.228+i*.038,.37,.26,.046,[sheets,throw][i%2])
+disc_y('Kaca dalam mesin',.019,9.987,.655,.151,base('Kaca gelap',(.038,.071,.078),.12,.47))
+for j in range(4):
+    disc_y('Tombol mesin',-.22+j*.047,9.988,.938,.012,steel)
 exec(compile((ROOT/'film.py').read_text(),str(ROOT/'film.py'),'exec'))
