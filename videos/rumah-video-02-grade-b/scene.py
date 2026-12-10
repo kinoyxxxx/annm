@@ -330,8 +330,8 @@ for y in [1.72,5.10,8.48]:
 slab('Teras depan',-5.95,1.92,-.96,1.42,0,.19,stone,126)
 slab('Selasar',.81,1.91,1.4,9.10,0,.195,stone,126)
 slab('Jembatan ke meja makan',-.92,.83,5.28,6.48,0,.195,stone,127)
-for x in [.88,1.84]:
-    for y in [1.47,4.83,8.18,10.74]:
+for x in [.88]:
+    for y in [1.47,4.83,8.18]:
         box('Tiang selasar',(x,y,1.49),(.075,.075,2.62),charcoal,133)
 slab('Atap selasar',.63,2.10,1.28,9.05,2.85,.13,oak,135)
 slab('Kanopi teras',-6.10,1.99,-1.10,1.55,2.88,.16,soffit,135)
@@ -497,6 +497,17 @@ for ya,yb in [(9.965,10.12),(10.55,10.70)]:slab('Bibir bak',-3.85,-3.14,ya,yb,1.
 for o in list(sc.objects):
     if o.name.startswith('Badan kabinet') and -4.1<o.location.x<-3.0:o.scale.z=.82;o.location.z-=.0765
 lathe('Bak cuci',-3.495,10.335,.934,[(.010,0),(.23,.014),(.33,.176),(.357,.185),(.365,.177)],steel,1.04,.64)
+# Fill the four corners of the rectangular cutout with a radiused steel insert.
+vs=[];fs=[]
+for i in range(96):
+    a=2*pi*i/96;c=cos(a);sn=sin(a)
+    t=min(.357/max(abs(c),1e-9),.216/max(abs(sn),1e-9))
+    vs.append((-3.495+c*t,10.335+sn*t,1.117))
+    vs.append((-3.495+.338*c,10.335+.207*sn,1.118))
+for i in range(96):
+    j=2*i;k=2*((i+1)%96);fs.append((j,k,k+1,j+1))
+mesh('Dek stainless beradius',vs,fs,steel,151)
+furniture('Palang depan kabinet',(-3.16,9.999,1.033),(3.63,.060,.055),sage,.003)
 tube('Kran leher angsa',[(-3.49,10.60,1.115),(-3.49,10.60,1.40),(-3.49,10.52,1.48),(-3.49,10.38,1.46),(-3.49,10.35,1.40)],.016,steel)
 furniture('Kompor tanam',(-2.09,10.31,1.128),(.97,.54,.031),charcoal)
 for x in [-2.32,-1.85]:
@@ -735,4 +746,82 @@ for i in range(5):
 disc_y('Kaca dalam mesin',.019,9.987,.655,.151,base('Kaca gelap',(.038,.071,.078),.12,.47))
 for j in range(4):
     disc_y('Tombol mesin',-.22+j*.047,9.988,.938,.012,steel)
+
+# Cotton yarn relief and a low-frequency dye variation survive denoising in close-ups.
+for material,light,dark in [
+    (throw,(.25,.361,.278),(.131,.212,.160)),
+    (sheets,(.86,.81,.715),(.64,.59,.51)),
+    (cushion,(.350,.337,.206),(.209,.209,.128)),
+    (linen,(.75,.619,.443),(.55,.437,.30)),
+    (ink,(.092,.164,.198),(.046,.092,.124))]:
+    tree=material.node_tree;n=tree.nodes;link=tree.links.new
+    tc=n.new('ShaderNodeTexCoord');noise=n.new('ShaderNodeTexNoise')
+    noise.inputs['Scale'].default_value=125;noise.inputs['Detail'].default_value=2.7
+    link(tc.outputs['Object'],noise.inputs['Vector'])
+    dye=n.new('ShaderNodeValToRGB');dye.color_ramp.elements[0].color=(*dark,1);dye.color_ramp.elements[1].color=(*light,1)
+    link(noise.outputs['Fac'],dye.inputs[0]);link(dye.outputs[0],n.get('Principled BSDF').inputs['Base Color'])
+    bs=n.get('Principled BSDF');bs.inputs['Sheen Weight'].default_value=.22
+    bump=n.new('ShaderNodeBump');bump.inputs['Distance'].default_value=.0010;bump.inputs['Strength'].default_value=.32
+    link(noise.outputs['Fac'],bump.inputs['Height']);link(bump.outputs[0],bs.inputs['Normal'])
+# Seat welt follows the rounded cushion outline rather than the rectangular base.
+for j in range(3):
+    y=2.81+j*.87
+    pts=[]
+    for i in range(65):
+        a=i*2*pi/64
+        pts.append((-4.99+.357*math.copysign(abs(cos(a))**.46,cos(a)),y+.416*math.copysign(abs(sin(a))**.46,sin(a)),.798))
+    tube('Bis dudukan',pts,.0045,throw)
+for xx in [-3.39,-3.16]:
+    for level in range(2):
+        lathe('Piring rak dapur',xx,10.48,1.944+.016*level,[(.015,0),(.066,.002),(.085,.015),(.080,.019)],ceramic)
+# The fixed shower return protects the WC. The opening faces the middle of the room.
+mesh('Sekat mandi',[(4.66,10.66,F+.028),(4.66,9.89,F+.028),(4.66,9.89,2.17),(4.66,10.66,2.17)],[(0,1,2,3)],glass,150)
+bar('Pinggir sekat',(4.66,9.89,F+.028),(4.66,9.89,2.17),.009,steel)
+for z in [.40,1.85]:furniture('Klem sekat',(4.66,10.63,z),(.049,.082,.046),steel,.005)
+for j in range(7):
+    for k in range(8):
+        furniture('Tegel antiselip',(4.73+j*.159,9.54+k*.149,.213),(.156,.146,.016),sand,.002)
+# Place the drain flush with the finished shower floor.
+sc.objects['Strip drain'].location.z+=.022
+for o in list(sc.objects):
+    if o.name.startswith('Lubang drain'):o.location.z+=.022
+# Electrical faceplates carry modeled rocker switches and socket inserts.
+for x,y,z,axis in [(-5.688,5.16,1.20,'y'),(5.51,4.696,.93,'x'),(3.61,8.099,1.24,'x'),(-4.47,10.65,1.46,'x')]:
+    size=(.128,.018,.083) if axis=='x' else (.018,.128,.083)
+    furniture('Pelat sakelar',(x,y,z),size,ceramic,.006)
+    for sign in [-1,1]:
+        pos=(x+.026*sign,y-.014,z) if axis=='x' else (x+.014,y+.026*sign,z)
+        dim=(.038,.012,.052) if axis=='x' else (.012,.038,.052)
+        furniture('Tuas sakelar',pos,dim,soffit,.003)
+
+# End the long view in a planted screen; the laundry is reached around its right edge.
+for j in range(12):
+    x=-.83+j*.105
+    box('Sirip penyaring ceruk',(x,9.06,.97),(.049,.094,1.55),oak,166+j*.25,bevel=.006)
+for z in [.40,1.62]:box('Palang sirip',(-.25,9.101,z),(1.27,.048,.045),walnut,166)
+# Polished river stones gather naturally around the tree wells in the open strip.
+river=[base('Batu kali '+str(i),c,.70) for i,c in enumerate([(.22,.217,.19),(.34,.32,.27),(.16,.176,.15)])]
+for j in range(70):
+    center=4.14 if j<40 else 8.12
+    a=rng.uniform(-pi,pi);r=rng.uniform(.18,.64);x=-.07+r*cos(a);y=center+r*sin(a)
+    rr=rng.uniform(.035,.092)
+    ob=soft('Batu taman',x,y,.117+rr*.19,rr*1.9,rr*1.37,rr*.64,river[j%3])
+    ob.rotation_euler.z=a
+    items[-1]=(ob,174+j*.04,301)
+
+# Luminaires are fixed to the canopy bays; the pool of light follows each fixture.
+for x,y,z in [(3.0,-2.38,2.71),(4.94,.42,2.71),(-4.96,.59,2.87),(-1.48,.39,2.87)]:
+    bar('Trim de plafon',(x,y,z-.014),(x,y,z+.012),.062,charcoal)
+    bar('Diffuser de plafon',(x,y,z-.019),(x,y,z-.014),.044,warm)
+    area('Sconce kanopi',(x,y,z-.033),(x+.04,y+.18,F),46,(1,.67,.39),.22,165)
+# Bicycle drivetrain and the kickstand supporting the parked frame.
+for radius,x,yy,zz in [(.085,5.585,-.62,.49),(.035,5.575,-.98,.47)]:
+    pts=[(x,yy+radius*cos(i*pi/18),zz+radius*sin(i*pi/18)) for i in range(37)]
+    tube('Gir rantai sepeda',pts,.007,steel)
+tube('Rantai sepeda',[(5.58,-.995,.50),(5.58,-.61,.57),(5.58,-.55,.51),(5.58,-.62,.408),(5.58,-1.00,.435),(5.58,-1.015,.47),(5.58,-.995,.50)],.004,charcoal)
+for side in [-1,1]:
+    xx=5.54+side*.050;yy=-.62+side*.096;zz=.49+side*.042
+    bar('Engkol sepeda',(xx,-.62,.49),(xx,yy,zz),.012,steel)
+    furniture('Pedal',(xx+side*.046,yy,zz),(.104,.072,.019),black,.004)
+bar('Standar sepeda',(5.54,-.71,.465),(5.40,-.79,.135),.009,charcoal)
 exec(compile((ROOT/'film.py').read_text(),str(ROOT/'film.py'),'exec'))
